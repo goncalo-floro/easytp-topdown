@@ -3,6 +3,9 @@
 // Português: [espanhol, francês, alemão]. Falta uma? Aparece em inglês, e node making/lang.mjs diz qual é.
 globalThis.LANGS = ["es", "fr", "de"];
 globalThis.TEXTS = {
+  "Fazer capas e vídeo": ["Hacer portadas y un vídeo", "Faire des couvertures et une vidéo", "Titelbilder und Video machen"],
+  "Leva imagens das salas para a Montra.": ["Lleva imágenes de las salas a Showcase.", "Emporte des images des salles dans Showcase.", "Bringt Bilder der Räume zu Showcase."],
+  "Não consegui passar para lá: este browser não deixa guardar. Experimenta fora do modo privado.": ["No he podido llevarlo: este navegador no deja guardar. Prueba fuera del modo privado.", "Impossible de l'emporter : ce navigateur ne permet pas d'enregistrer. Essaie hors de la navigation privée.", "Das hat nicht geklappt: Dieser Browser lässt kein Speichern zu. Versuche es außerhalb des privaten Modus."],
   "Esse nome não serve para uma pasta. Tira os pontos das pontas e os símbolos < > : \" / \\ | ? *": ["Ese nombre no sirve para una carpeta. Quita los puntos de los extremos y los símbolos < > : \" / \\ | ? *","Ce nom ne convient pas à un dossier. Enlève les points aux extrémités et les symboles < > : \" / \\ | ? *","Dieser Name geht nicht für einen Ordner. Entferne Punkte am Anfang und Ende und die Zeichen < > : \" / \\ | ? *"],
   "Mapas": ["Mapas", "Cartes", "Karten"],
   "Pessoas": ["Personas", "Personnes", "Menschen"],

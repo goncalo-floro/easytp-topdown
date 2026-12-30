@@ -29,7 +29,31 @@ globalThis.SITE = true;
       };
     });
   }
+  let saved = null; // a última gravação, para não se sair a meio dela
   const read = key => store("readonly", s => s.get(key)).catch(() => undefined), write = (key, value) => store("readwrite", s => s.put(value, key));
+
+  // ---------- passar o trabalho a outra ferramenta ----------
+  // Os sites das ferramentas estão todos no mesmo endereço, por isso o trabalho passa de um para o outro sem sair do computador.
+  const SITES = { platformer: "easytp-platformer", topdown: "easytp-topdown", sites: "easytp-sites", scribble: "easytp-scribble", showcase: "easytp-showcase" };
+  const between = (mode, use) => new Promise((resolve, reject) => {
+    const open = indexedDB.open("easytp-pass", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("all");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => { const work = open.result.transaction("all", mode), request = use(work.objectStore("all")); work.oncomplete = () => { open.result.close(); resolve(request.result); }; work.onabort = work.onerror = () => { open.result.close(); reject(work.error); }; };
+  });
+  async function pass({ to, work, files: mine = {} }) {
+    if (!Object.hasOwn(SITES, to)) throw new Error(to);
+    const list = await Promise.all(Object.entries(mine).map(async ([name, blob]) => ({ name, type: blob.type, bytes: await blob.arrayBuffer() })));
+    const { id } = await tool; await between("readwrite", s => s.put({ from: id, time: Date.now(), work, files: list }, to));
+    await saved;
+  }
+  /** O que outra ferramenta acabou de mandar para esta. Só se recebe uma vez. */
+  async function received(id) {
+    const got = await between("readonly", s => s.get(id)).catch(() => null); if (!got) return null;
+    await between("readwrite", s => s.delete(id)).catch(() => {}); if (Date.now() - got.time > 600000) return null;
+    const list = await add(got.files.map(f => ({ file: new File([f.bytes], f.name, { type: f.type }) })));
+    return { from: got.from, work: got.work, files: Object.fromEntries(list.map(f => [f.name, f.file])), blobs: Object.fromEntries(list.map(f => [f.file, f.blob])) };
+  }
 
   // ---------- ficheiros da pessoa ----------
   // Guarda-se só a ligação a cada um (Chrome e Edge no computador). Onde isso não dá, fica uma cópia neste browser.
@@ -247,9 +271,11 @@ globalThis.SITE = true;
     const reply = message => postMessage({ easytp: 1, type: "reply", id: m.id, ...message }, "*");
     if (m.type === "ready") {
       const draft = await read("draft") ?? "", info = await tool;
-      postMessage({ easytp: 1, type: "init", tool: info, lang, draft, files: await restore(draft) }, "*");
+      const { blobs, ...gift } = await received(info.id).catch(() => null) ?? {};
+      postMessage({ easytp: 1, type: "init", tool: info, lang, draft, files: { ...await restore(draft), ...blobs }, can: ["pass"], gift: gift.from === undefined ? null : gift }, "*");
     }
-    if (m.type === "save") write("draft", m.draft).catch(() => {});
+    if (m.type === "save") saved = write("draft", m.draft).catch(() => {});
+    if (m.type === "pass") pass(m).then(() => { reply({ ok: true }); location.href = new URL(`../${SITES[m.to]}/`, location.href).href; }, () => reply({ ok: false }));
     if (m.type === "pick") choose(m.accept, m.multiple).then(add).then(files => reply({ files }), () => reply({ files: [] }));
     if (m.type === "refresh") reply({ files: await open(m.files) });
     if (m.type === "near") reply({ files: {} }); // o browser não deixa ver os ficheiros ao lado

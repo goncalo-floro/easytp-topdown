@@ -50,5 +50,7 @@ const easytp = (() => {
   }
   /** Ficheiros na mesma pasta de um que já foi escolhido: { caminho: file }. No site vem vazio, porque o browser não deixa. */
   const near = async (file, paths) => (await ask({ type: "near", file, paths })).files;
-  return { ready, create, save, pick, url, refresh, near };
+  /** Leva um trabalho para outra ferramenta e abre-a: work é um texto ou um objeto, files são { nome: Blob }. Lá chega em (await easytp.ready).gift. Só no site: vê antes se (await easytp.ready).can?.includes("pass"). */
+  const pass = async (to, work, files = {}) => (await ask({ type: "pass", to, work, files })).ok;
+  return { ready, create, save, pick, url, refresh, near, pass };
 })();

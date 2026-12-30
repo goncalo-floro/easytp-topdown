@@ -21,3 +21,7 @@ It prints the map it understood. A name it knows (wall, tree, water, house, door
 Change `game.js` in the project (in Godot, `data/game.json`) and run `TOOL update FOLDER`, which checks it and draws what is new. Write code only for what the file can't describe.
 
 People who prefer the mouse have a visual editor: the README at https://github.com/goncalo-floro/easytp-topdown links to it. It opens the same file.
+
+## To show it to people
+
+For covers, a video, a GIF, or the texts for itch.io and GitHub, don't take pictures or write them yourself. If the Showcase plugin is installed, run its command with this project's folder, `make FOLDER`: it recognizes the project, walks through the rooms and makes everything. It needs the `web` base.

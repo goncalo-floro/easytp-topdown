@@ -43,3 +43,4 @@ dialog.trying { width: 100vw; height: 100dvh; max-width: none; max-height: none;
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 @media (max-width: 1000px) { #undo, #redo { font-size: 0; min-width: 2.4rem; } #undo::before { content: "↶"; } #redo::before { content: "↷"; } #undo::before, #redo::before { font-size: 1.25rem; line-height: 1; } .actions { gap: .3rem; } }
 @media (max-width: 719px) { .actions { width: 100%; } #play, #create { flex: 1 1 40%; } }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0; }

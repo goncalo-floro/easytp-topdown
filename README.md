@@ -22,6 +22,8 @@ Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_tem
 - **Browser, telemóvel e Windows:** uma pasta pequena que abre com dois cliques, sem instalar nada, e vem pronta para o GitHub Pages. Joga-se com teclado, comando ou dedos.
 - **Godot 4:** o mesmo jogo num projeto para continuares a programar, já preparado para fazer um programa de Windows.
 
+Para o mostrares, o Exportar também leva imagens para a [Montra](https://github.com/goncalo-floro/easytp-showcase), que faz as capas, o vídeo e os textos.
+
 ## Usar
 
 ```bash

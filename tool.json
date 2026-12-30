@@ -2,7 +2,7 @@
   "easytp": 1,
   "id": "topdown",
   "name": { "pt": "Top-Down", "en": "Top-Down" },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": {
     "pt": "Faz jogos vistos de cima, com mapas, pessoas que falam, chaves e missões, para o browser, o telemóvel, o Windows e o Godot.",
     "en": "Make top-down games with maps, people who talk, keys and quests, for browsers, phones, Windows and Godot."
