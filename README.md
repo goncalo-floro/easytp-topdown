@@ -2,7 +2,7 @@
 
 Uma ferramenta para o [Easy Templates](https://github.com/goncalo-floro/easy_templates) que faz jogos vistos de cima: aventuras, castelos com chaves, labirintos e lutas. Pintas os mapas, escreves o que as pessoas dizem, e joga-se logo.
 
-### [▶ Abrir a Top-Down](https://goncalo-floro.github.io/easytp-topdown/)
+### [▶ Abrir a Top-Down](https://goncalo-floro.github.io/easytp-topdown/) · [Instalar no Claude](https://claude.ai/customize/plugins/id/3e270c54-5b4d-4e25-bcf8-0b682eb686bb%40anthropic-plugin-directory?via=directory)
 
 ![O mapa de uma aldeia na interface, com a casa, as pessoas e as portas numeradas](demo/interface.png)
 
