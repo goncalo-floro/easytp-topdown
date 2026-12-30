@@ -36,9 +36,9 @@
     "see O jogo não tem fim",
     "click Água",
     "js (() => { const c = document.querySelector('#map'), r = c.getBoundingClientRect(), z = r.width / 15; for (const [t, x] of [['pointerdown', 3], ['pointermove', 6], ['pointerup', 6]]) c.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: r.left + z * (x + .5), clientY: r.top + z * 3.5 })); return Room().map[3].slice(3, 7) === '~~~~'; })()",
-    "click Desfazer",
+    "press Control+z",
     "js !Room().map[3].includes('~')",
-    "click Refazer",
+    "press Control+y",
     "js Room().map[3].includes('~~~~')"
    ]
   },

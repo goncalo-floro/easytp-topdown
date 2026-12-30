@@ -72,7 +72,7 @@ easytp.ready.then(async ({ lang: wanted, draft, can, gift }) => {
   App.can = can ?? [];
   lang = ["pt", ...LANGS].includes(wanted) ? wanted : "en"; document.documentElement.lang = lang === "pt" ? "pt-PT" : lang;
   for (const [id, text] of Object.entries({ undo: L("Desfazer", "Undo"), redo: L("Refazer", "Redo"), file: L("Abrir ou recomeçar", "Open or start over"), help: L("Tutorial", "Tutorial"), play: L("Jogar", "Play"), create: L("Exportar", "Export") })) $(id).append(text); $("undo").onclick = undo; $("redo").onclick = redo; $("file").onclick = begin; $("play").onclick = () => tryGame(); $("create").onclick = create;
-  addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && ["z", "y"].includes(e.key.toLowerCase()) && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && !document.querySelector("dialog[open]")) { e.preventDefault(); e.key.toLowerCase() === "y" || e.shiftKey ? redo() : undo(); } }); addEventListener("resize", () => { if (App.game && App.tab === "maps") Board.fit(); });
+  Keys.setup({ undo, redo }); addEventListener("resize", () => { if (App.game && App.tab === "maps") Board.fit(); });
   let saved = null; try { const d = draft && JSON.parse(draft); if (d?.game?.rooms && !Core.check(clean(d.game)).some(e => !e.warn && !/^rooms/.test(e.at))) saved = d; } catch { /* um rascunho estragado não impede de começar */ }
   if (saved) open(saved.game, saved.room);
   const drawn = gift?.from === "scribble" && gift.work?.elements ? await Sketch.open({ url: new URL(easytp.url(gift.files["drawing.png"]), document.baseURI).href, result: gift.work }) : null; // um desenho que já vem lido do Rabisco
