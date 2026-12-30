@@ -30,7 +30,11 @@ var state: Dictionary
 var room: Dictionary
 var size := Vector2i.ZERO
 var cells: Array = []
-var things: Array = []
+var things: Array = []:
+	set(value):
+		things = value
+		stops = null
+var stops = null
 var shots: Array = []
 var hero: Dictionary
 var from: Dictionary
@@ -221,10 +225,19 @@ func solid_at(at: Vector2i, who = null) -> bool:
 	var c: Dictionary = cells[at.y][at.x]
 	if c.get("solid", false) and not (who != null and who.get("flies", false) and c.get("low", false)):
 		return true
-	for t in things:
-		if not is_same(t, who) and Vector2i(t.at.round()) == at and _blocks(t, who):
+	for t in _standing().get(at, []):
+		if not is_same(t, who) and _blocks(t, who):
 			return true
 	return false
+
+## O que pode tapar o caminho, por sítio: assim uma sala com milhares de coisas anda tão depressa como uma pequena.
+func _standing() -> Dictionary:
+	if stops == null:
+		stops = {}
+		for t in things:
+			if t.thing in ["npc", "sign", "chest", "lock", "block", "gate", "door"]:
+				stops.get_or_add(Vector2i(t.at.round()), []).append(t)
+	return stops
 
 func _fits(at: Vector2, r: float, who) -> bool:
 	var e := 0.001
@@ -311,6 +324,7 @@ func _push(stuck: bool, dt: float) -> void:
 	if solid_at(to, block) or things.any(func(t): return t.thing in ["door", "end"] and Vector2i(t.at) == to):
 		return
 	block.at = Vector2(to)
+	stops = null
 	happened.emit("push", block)
 
 ## O botão: fala, abre ou, se não houver nada à frente, ataca.
@@ -499,6 +513,7 @@ func _unlock(t: Dictionary) -> void:
 	t.gone = true
 	state.gone[key(t.home.x, t.home.y)] = 1
 	things.erase(t)
+	stops = null
 	happened.emit("unlock", t)
 
 func _unpack(t: Dictionary) -> void:
@@ -583,6 +598,7 @@ func _after(e: Dictionary, who, mark: String) -> void:
 	if e.get("leave", false) and who != null:
 		state.gone[key(who.home.x, who.home.y)] = 1
 		things.erase(who)
+		stops = null
 	if e.get("end", false):
 		win()
 
@@ -632,7 +648,7 @@ func _fly(dt: float) -> void:
 		p.life -= dt
 		var cell := Vector2i(p.at.round())
 		var out := cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y
-		if p.life <= 0 or out or (cells[cell.y][cell.x].get("solid", false) and not cells[cell.y][cell.x].get("low", false)) or things.any(func(t): return not is_same(t, p.foe) and _blocks(t) and absf(t.at.x - p.at.x) < 0.5 and absf(t.at.y - p.at.y) < 0.5):
+		if p.life <= 0 or out or (cells[cell.y][cell.x].get("solid", false) and not cells[cell.y][cell.x].get("low", false)) or _standing().get(cell, []).any(func(t): return not is_same(t, p.foe) and _blocks(t)):
 			p.gone = true
 		elif p.foe != null:
 			if p.at.distance_to(me.at) < 0.45:

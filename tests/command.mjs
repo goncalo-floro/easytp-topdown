@@ -21,3 +21,14 @@ put("b.json", { ...small(), name: "Fase 2: O Regresso?", images: { hero: "../nad
 for (const f of ["GUIDE.md", "FORMAT.md"]) { const g = JSON.parse(/```json\n([^]*?)```/.exec(readFileSync(path.join(root, f), "utf8"))[1]); assert.equal(errors(g), "", f); assert.ok(play(g).won, f); } console.log("OK guias");
 // um mapa desenhado à mão, fotografado em cima de uma mesa
 r = run("draw", path.join(root, "tests/samples/mapa.jpg"), "d.json"); assert.equal(r.code, 0, r.text); assert.match(r.text, /casa = H/); const drawn = JSON.parse(readFileSync(at("d.json"), "utf8")), map = Object.values(drawn.rooms)[0].map.join(""); assert.deepEqual(Object.keys(drawn.people), ["rosa"]); assert.deepEqual([..."PFow"].map(c => map.split(c).length - 1), [1, 1, 3, 2]); assert.ok(map.includes("~") && map.includes("H")); assert.ok(play(drawn).won); console.log("OK desenho");
+// o que o verificador diz tem de ser o que acontece a jogar
+const room = (map, extra = {}) => ({ name: "x", language: "pt", ...extra, rooms: map.a ? Object.fromEntries(Object.entries(map).map(([k, m]) => [k, { map: m }])) : { a: { map } } });
+for (const [what, wins, says, g] of [
+  ["porta a tapar o caminho", false, /não se consegue chegar/, room({ a: ["######", "#P1^F#", "######"], b: ["####", "#1.#", "####"] })],
+  ["bloco encostado à parede", false, /não se consegue chegar/, room(["#######", "#P.._b#", "#...__#", "##G####", "#..F..#", "#######"])],
+  ["bloco a tapar o corredor", false, /não se consegue chegar/, room(["######", "#Pb#F#", "#.##.#", "#....#", "######"].map((r, i) => i === 2 ? "####.#" : i === 3 ? "####.#" : r))],
+  ["uma placa pisa-se", true, /^$/, room(["#######", "#P._.G#", "#####F#", "#######"])],
+  ["duas placas e um bloco", true, /^$/, room(["########", "#P.b._.#", "#....._#", "##G#####", "#..F...#", "########"])],
+  ["objeto que alguém leva", true, /pode ficar preso: flor/, room(["#######", "#Pi..A#", "#...F.#", "#######"], { items: { flor: { name: "Flor", look: "gem" } }, legend: { A: { npc: "ana" }, i: { item: "flor" } }, people: { ana: { name: "Ana", says: [{ if: "has flor", take: "flor", text: "Obrigada" }, "Olá"] } }, end: { if: "has flor" } })],
+  ["uma chave e duas portas", true, /menos chaves/, room(["#######", "#..L..#", "###.k.#", "#FL.P.#", "#######"])],
+]) { const r = Core.solve(g), text = errors(g); assert.equal(r.won, wins, `${what}: ${text}`); assert.match(text, says, what); if (!wins) assert.ok(!play(g, { limit: 60 }).won, what); else if (!r.lost.length && !r.choice) assert.ok(play(g, { limit: 60 }).won, what); } console.log("OK verificador");

@@ -86,9 +86,14 @@ globalThis.World = (() => {
         if (m.thing === "enemy") { const e = enemyOf(this.game, m.enemy); Object.assign(t, { ...e, thing: "enemy", kind: m.enemy, life: e.health, full: e.health, hurt: 0, wait: .4 + this.random() * 1.4, vx: 0, vy: 0, size: e.size ?? (e.boss ? 2 : 1) }); if (t.size > 1) { t.x += (t.size - 1) / 2; t.y += (t.size - 1) / 2; } }
         if (["chest", "gate"].includes(m.thing)) t.opened = Boolean(s.gone[this.key(a, b)]); this.things.push(t); } }
       const shut = this.things.find(t => ["lock", "gate"].includes(t.thing) && !t.opened && t.x === Math.round(x) && t.y === Math.round(y)); if (shut) { s.gone[this.key(shut.x, shut.y)] = 1; if (shut.thing === "gate") shut.opened = true; else this.things = this.things.filter(t => t !== shut); } // quem vem do outro lado não fica preso
-      this.settle(); this.on("room", { id, title: this.room.title });
+      this.stops = null; this.settle(); this.on("room", { id, title: this.room.title });
     }
-    solidAt(x, y, who) { const c = this.cells[y]?.[x]; if (!c || c.solid && !(who?.flies && c.low)) return true; return this.things.some(t => t !== who && this.blocks(t, who) && Math.round(t.x) === x && Math.round(t.y) === y); }
+    solidAt(x, y, who) { const c = this.cells[y]?.[x]; if (!c || c.solid && !(who?.flies && c.low)) return true; return Boolean(this.standing().get(y * this.w + x)?.some(t => t !== who && this.blocks(t, who))); }
+    /** O que pode tapar o caminho, por sítio: assim uma sala com milhares de coisas anda tão depressa como uma pequena. */
+    standing() {
+      if (this.stops?.of === this.things) return this.stops; const map = new Map(); map.of = this.things;
+      for (const t of this.things) if (["npc", "sign", "chest", "lock", "block", "gate", "door"].includes(t.thing)) { const k = Math.round(t.y) * this.w + Math.round(t.x); map.has(k) ? map.get(k).push(t) : map.set(k, [t]); } return this.stops = map;
+    }
     blocks(t, who) { return ["npc", "sign", "chest", "lock", "block"].includes(t.thing) || t.thing === "gate" && !t.opened || who?.thing === "enemy" && t.thing === "door"; }
     /** Se uma caixa com o centro em x, y (e meia largura r) cabe ali. */
     fits(x, y, r, who) { const e = .001; for (const [a, b] of [[x - r, y - r * .6], [x + r - e, y - r * .6], [x - r, y + r - e], [x + r - e, y + r - e], ...(r > .5 ? [[x, y - r * .6], [x, y + r - e], [x - r, y], [x + r - e, y], [x, y]] : [])]) if (this.solidAt(Math.round(a), Math.round(b), who)) return false; return true; }
@@ -116,7 +121,7 @@ globalThis.World = (() => {
     front(d = .8) { const [u, v] = DIRS[this.hero.dir]; return [this.hero.x + u * d, this.hero.y + v * d]; }
     push(stuck, dt) {
       const h = this.hero, [fx, fy] = this.front(), t = stuck && this.things.find(t => t.thing === "block" && Math.round(t.x) === Math.round(fx) && Math.round(t.y) === Math.round(fy)); if (!t) { h.push = 0; return; }
-      if ((h.push += dt) < .25) return; h.push = 0; const [u, v] = DIRS[h.dir], x = Math.round(t.x) + u, y = Math.round(t.y) + v; if (this.solidAt(x, y, t) || this.things.some(o => ["door", "end"].includes(o.thing) && o.x === x && o.y === y)) return; t.x = x; t.y = y; this.on("push", t);
+      if ((h.push += dt) < .25) return; h.push = 0; const [u, v] = DIRS[h.dir], x = Math.round(t.x) + u, y = Math.round(t.y) + v; if (this.solidAt(x, y, t) || this.things.some(o => ["door", "end"].includes(o.thing) && o.x === x && o.y === y)) return; t.x = x; t.y = y; this.stops = null; this.on("push", t);
     }
     /** O botão: fala, abre ou, se não houver nada à frente, ataca. */
     act() {
@@ -200,7 +205,7 @@ globalThis.World = (() => {
       }
     }
     fly(dt) {
-      const h = this.hero; for (const p of this.shots) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; const c = this.cells[Math.round(p.y)]?.[Math.round(p.x)]; if (p.life <= 0 || !c || c.solid && !c.low || this.things.some(t => t !== p.foe && this.blocks(t) && Math.abs(t.x - p.x) < .5 && Math.abs(t.y - p.y) < .5)) { p.gone = true; continue; }
+      const h = this.hero; for (const p of this.shots) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; const c = this.cells[Math.round(p.y)]?.[Math.round(p.x)]; if (p.life <= 0 || !c || c.solid && !c.low || this.standing().get(Math.round(p.y) * this.w + Math.round(p.x))?.some(t => t !== p.foe && this.blocks(t))) { p.gone = true; continue; }
         if (p.foe) { if (Math.hypot(p.x - h.x, p.y - h.y) < .45) { p.gone = true; this.harm(p.foe.damage ?? 1, p); if (this.hero !== h) return; } } else { const t = this.things.find(t => t.thing === "enemy" && Math.hypot(t.x - p.x, t.y - p.y) < .3 + t.size * .3); if (t) { p.gone = true; this.strike(t, 1, [Math.sign(p.vx), Math.sign(p.vy)]); } } }
       this.shots = this.shots.filter(p => !p.gone); this.things = this.things.filter(t => !t.gone);
     }

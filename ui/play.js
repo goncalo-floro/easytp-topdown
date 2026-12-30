@@ -71,10 +71,16 @@ globalThis.Play = (() => {
 
     // ---------- comandos ----------
     const coarse = () => matchMedia("(pointer: coarse)").matches, MOVE = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down" };
+    /** Uma direção carregada uma vez: muda de botão num menu ou de resposta numa conversa. Diz se serviu para isso. */
+    function tip(dir) {
+      const by = ["left", "up"].includes(dir) ? -1 : 1;
+      if (!menu.hidden) { const all = [...menu.querySelectorAll("button")], i = all.indexOf(document.activeElement); all[i < 0 ? 0 : (i + by + all.length) % all.length]?.focus(); return true; }
+      if (!session?.talk || !session.asking) return false; const t = session.talk; t.choice = (t.choice + by + t.options.length) % t.options.length; [...talk.querySelectorAll(".td-options button")].forEach((b, i) => b.classList.toggle("on", i === t.choice)); return true;
+    }
     function down(e) {
-      if (dead || e.ctrlKey || e.metaKey || e.altKey) return; if (!menu.hidden) { const all = [...menu.querySelectorAll("button")], i = all.indexOf(document.activeElement); if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); all.at((i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length)?.focus(); } if (e.key === "Escape" && !menu.classList.contains("td-title")) resume(); return; }
+      if (dead || e.ctrlKey || e.metaKey || e.altKey) return; if (!menu.hidden) { if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); tip(MOVE[e.key]); } if (e.key === "Escape" && !menu.classList.contains("td-title")) resume(); return; }
       if (e.key === "Escape" || e.code === "KeyP") { e.preventDefault(); if (test && onquit && e.key === "Escape") return onquit(); return pause(); } const dir = MOVE[e.code]; if (dir || ["Space", "Enter", "KeyE", "KeyZ", "KeyX", "KeyK"].includes(e.code)) e.preventDefault();
-      if (session?.talk && session.asking && dir && !e.repeat) { const t = session.talk; t.choice = (t.choice + (["left", "up"].includes(dir) ? -1 : 1) + t.options.length) % t.options.length; [...talk.querySelectorAll(".td-options button")].forEach((b, i) => b.classList.toggle("on", i === t.choice)); return; }
+      if (dir && !e.repeat && tip(dir)) return;
       if (dir) { held.add(dir); return; } if (e.repeat) return; if (["Space", "Enter", "KeyE", "KeyZ"].includes(e.code)) queue.act = true; if (["KeyX", "KeyK"].includes(e.code)) queue.shoot = true;
     }
     const up = e => { const dir = MOVE[e.code]; if (dir) held.delete(dir); }, blur = () => { held.clear(); if (!test) pause(); }, hide = () => { if (document.hidden) { quiet(); blur(); } else if (!muted && session && !paused) play("music"); };
@@ -84,7 +90,7 @@ globalThis.Play = (() => {
     const fingers = () => { touch.hidden = false; root.classList.add("td-fingers"); }; if (coarse()) fingers(); root.addEventListener("touchstart", fingers, { once: true, passive: true });
     function input() {
       let x = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0), y = (held.has("down") ? 1 : 0) - (held.has("up") ? 1 : 0); if (thumb && Math.hypot(thumb.x, thumb.y) > .25) ({ x, y } = thumb);
-      const joy = [...navigator.getGamepads?.() ?? []].find(Boolean); if (joy) { const b = i => Boolean(joy.buttons[i]?.pressed), ax = joy.axes[0] ?? 0, ay = joy.axes[1] ?? 0; if (Math.hypot(ax, ay) > .3) { x = ax; y = ay; } x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); y += (b(13) ? 1 : 0) - (b(12) ? 1 : 0); const now = { act: b(0), shoot: b(2) || b(1), menu: b(9) }; if (now.act && !was.act) { if (!menu.hidden) (menu.contains(document.activeElement) ? document.activeElement : menu.querySelector("button"))?.click(); else queue.act = true; } if (now.shoot && !was.shoot) queue.shoot = true; if (now.menu && !was.menu) menu.hidden ? pause() : menu.classList.contains("td-title") || resume(); was = now; }
+      const joy = [...navigator.getGamepads?.() ?? []].find(Boolean); if (joy) { const b = i => Boolean(joy.buttons[i]?.pressed), ax = joy.axes[0] ?? 0, ay = joy.axes[1] ?? 0; if (Math.hypot(ax, ay) > .3) { x = ax; y = ay; } x += (b(15) ? 1 : 0) - (b(14) ? 1 : 0); y += (b(13) ? 1 : 0) - (b(12) ? 1 : 0); const now = { act: b(0), shoot: b(2) || b(1), menu: b(9), dir: Math.hypot(x, y) < .5 ? "" : Math.abs(x) > Math.abs(y) ? x < 0 ? "left" : "right" : y < 0 ? "up" : "down" }; if (now.dir && now.dir !== was.dir) tip(now.dir); if (now.act && !was.act) { if (!menu.hidden) (menu.contains(document.activeElement) ? document.activeElement : menu.querySelector("button"))?.click(); else queue.act = true; } if (now.shoot && !was.shoot) queue.shoot = true; if (now.menu && !was.menu) menu.hidden ? pause() : menu.classList.contains("td-title") || resume(); was = now; }
       const out = { x, y, act: queue.act, shoot: queue.shoot }; queue.act = queue.shoot = false; return out;
     }
 
@@ -97,7 +103,7 @@ globalThis.Play = (() => {
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = "#17131f"; g.fillRect(0, 0, canvas.width, canvas.height); g.setTransform(scale, 0, 0, scale, Math.round((-cx + shake) * scale), Math.round(-cy * scale));
       const x0 = Math.max(0, Math.floor(cx / N)), x1 = Math.min(session.w - 1, Math.ceil((cx + vw) / N)), y0 = Math.max(0, Math.floor(cy / N)), y1 = Math.min(session.h - 1, Math.ceil((cy + vh) / N));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const custom = room.map[y][x], own = images[`tile:${custom}`]; square(g, sheet, look(game, room, x, y, session.time), x * N, y * N); if (own) g.drawImage(own, x * N, y * N, N, N); }
-      const at = t => [t.x * N, t.y * N], beatFrame = session.time * 4 % 2 | 0, all = session.things.filter(t => t.thing !== "door").map(t => [["plate", "gate"].includes(t.thing) && (t.thing === "plate" || t.opened) ? -99 : t.y, t]); all.push([h.y + .01, h]); all.sort((a, b) => a[0] - b[0]);
+      const at = t => [t.x * N, t.y * N], beatFrame = session.time * 4 % 2 | 0, all = session.things.filter(t => t.thing !== "door" && t.x > x0 - 3 && t.x < x1 + 3 && t.y > y0 - 3 && t.y < y1 + 3).map(t => [["plate", "gate"].includes(t.thing) && (t.thing === "plate" || t.opened) ? -99 : t.y, t]); all.push([h.y + .01, h]); all.sort((a, b) => a[0] - b[0]);
       const glow = (name, x, y) => { const img = images[name] ?? images["item:" + name] ?? images.key, w = Math.min(N, N * img.width / img.height); g.drawImage(img, x + (N - w) / 2, y + Math.round(Math.sin(session.time * 3 + x) * 1.2), w, N * Math.min(1, img.height / img.width)); };
       for (const [, t] of all) {
         if (t === h) { if (h.hurt && session.time * 16 % 2 < 1) continue; walk = h.moving ? walk : 0; const f = h.moving ? 1 + (session.time * 7 % 2 | 0) : 0, [u, v] = World.DIRS[h.dir]; const hit = () => { if (h.swing <= 0) return; g.save(); g.translate(h.x * N + N / 2 + u * 9, h.y * N + N / 2 + v * 9); g.rotate(Math.atan2(v, u)); g.globalAlpha = Math.min(1, h.swing * 9); g.drawImage(images.swing, -N / 2 - 2, -N / 2 - 2, N + 4, N + 4); g.restore(); }; if (h.dir === "up") hit(); person(g, images.hero, h.dir, f, h.x * N + N / 2, h.y * N + N / 2 - 1, still.has("hero")); if (h.dir !== "up") hit(); continue; }
