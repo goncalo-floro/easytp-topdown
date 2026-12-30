@@ -15,7 +15,7 @@ const Board = (() => {
   const cellAt = e => { const r = canvas.getBoundingClientRect(), s = r.width / (Room().map[0].length * N); return [Math.floor((e.clientX - r.left) / s / N), Math.floor((e.clientY - r.top) / s / N)]; }, single = b => !b.letter || ["P"].includes(b.letter);
   const line = ([a, b], [x, y]) => { const n = Math.max(Math.abs(x - a), Math.abs(y - b), 1); return Array.from({ length: n + 1 }, (_, i) => [Math.round(a + (x - a) * i / n), Math.round(b + (y - b) * i / n)]); };
   function down(e) {
-    if (e.button === 1 || drag) return; const at = cellAt(e); canvas.focus({ preventScroll: true }); canvas.setPointerCapture(e.pointerId); const erase = e.button === 2;
+    if (e.button === 1 || drag) return; const at = cellAt(e); canvas.focus({ preventScroll: true }); try { canvas.setPointerCapture(e.pointerId); } catch { /* sem isto só se perde o traço ao sair do mapa */ } const erase = e.button === 2;
     if (!App.brush && !erase) { App.spot = get(...at) === undefined ? null : at; drag = { from: at, move: get(...at), last: at }; Panels.side(); return draw(); }
     const letter = erase ? "." : prepare(App.brush); if (!letter) return; drag = { from: at, last: at, letter, rect: App.shape === "rect" && !erase && !single(App.brush) }; if (!drag.rect) set(...at, letter); App.spot = !erase && App.brush && (single(App.brush) || World.meaning(Game(), letter)?.thing) ? at : null; touch(); if (App.spot) Panels.side();
   }
