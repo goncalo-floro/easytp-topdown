@@ -432,7 +432,9 @@ func _process(dt: float) -> void:
 
 func _kind(x: int, y: int) -> String:
 	var c := World.letter_at(world.room.map, x, y)
-	return "out" if c == "" else world.meaning(c).get("kind", "")
+	if c == "":
+		return "out"
+	return "water" if world.meaning(c).get("look", "") == "boat" else world.meaning(c).get("kind", "")
 
 func _is_door(x: int, y: int) -> bool:
 	var c := World.letter_at(world.room.map, x, y)
