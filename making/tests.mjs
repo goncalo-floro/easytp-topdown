@@ -7,4 +7,5 @@ const root = fileURLToPath(new URL('..', import.meta.url)), from = path.resolve(
 rmSync(to, { recursive: true, force: true });
 cpSync(path.join(from, 'bases', 'web'), to, { recursive: true, filter: f => !/[\\/](node_modules|\.results)$|package-lock\.json$/.test(f) });
 writeFileSync(path.join(to, 'web-tests', 'tests.json'), '{\n  "tests": []\n}\n'); // a lista de cada site faz-se em ui/export.js
+cpSync(path.join(root, 'ui', 'player.js'), path.join(to, 'web-tests', 'player.js')); // o jogador automático, que o making/build.mjs também mantém igual
 console.log(JSON.parse(readFileSync(path.join(from, 'tool.json'), 'utf8')).version);
