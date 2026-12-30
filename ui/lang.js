@@ -3,6 +3,7 @@
 // Português: [espanhol, francês, alemão]. Falta uma? Aparece em inglês, e node making/lang.mjs diz qual é.
 globalThis.LANGS = ["es", "fr", "de"];
 globalThis.TEXTS = {
+  "Esse nome não serve para uma pasta. Tira os pontos das pontas e os símbolos < > : \" / \\ | ? *": ["Ese nombre no sirve para una carpeta. Quita los puntos de los extremos y los símbolos < > : \" / \\ | ? *","Ce nom ne convient pas à un dossier. Enlève les points aux extrémités et les symboles < > : \" / \\ | ? *","Dieser Name geht nicht für einen Ordner. Entferne Punkte am Anfang und Ende und die Zeichen < > : \" / \\ | ? *"],
   "Mapas": ["Mapas", "Cartes", "Karten"],
   "Pessoas": ["Personas", "Personnes", "Menschen"],
   "Objetos e missões": ["Objetos y misiones", "Objets et quêtes", "Dinge und Aufgaben"],
