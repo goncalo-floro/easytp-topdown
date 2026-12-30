@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.site.outputs.page_url }}
+      url: ${{ steps.site.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       - id: release
         env:
@@ -40,6 +40,13 @@ jobs:
           path: pronto
           include-hidden-files: true
       - id: site
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # O GitHub às vezes falha a meio: espera um minuto e tenta outra vez
+      - if: steps.site.outcome == 'failure'
+        run: sleep 60
+      - if: steps.site.outcome == 'failure'
+        id: again
         uses: actions/deploy-pages@v5
 
   # Avisa a lista do Easy Templates, para a versão nova chegar logo à app.
