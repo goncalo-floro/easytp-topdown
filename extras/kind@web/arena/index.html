@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{nome}}</title>
+  <meta name="description" content="{{nome}}">
+  <meta name="theme-color" content="#17131f">
+  <link rel="icon" href="assets/key.png">
+  <link rel="stylesheet" href="play.css">
+  <style>html, body { height: 100%; margin: 0; background: #17131f; overscroll-behavior: none; } #game { position: fixed; inset: 0; }</style>
+</head>
+<body>
+  <main id="game"></main>
+  <script src="world.js"></script>
+  <script src="play.js"></script>
+  <script src="game.js"></script>
+  <script>Play.open(document.getElementById("game"), GAME).then(g => { window.game = g; });</script>
+</body>
+</html>

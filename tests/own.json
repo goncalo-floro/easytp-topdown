@@ -1,0 +1,135 @@
+{
+ "speak": "pt",
+ "language": "pt-PT",
+ "tests": [
+  {
+   "name": "Aventura, jogar e voltar",
+   "do": [
+    "click Uma aldeia, uma floresta e uma missão",
+    "see Pinta o mapa",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "see Dá para acabar o jogo.",
+    "click Jogar",
+    "see O sino da aldeia desapareceu",
+    "press Space",
+    "gone O sino da aldeia desapareceu",
+    "js Boolean(trying.session.game.rooms.gruta)",
+    "click Voltar ao mapa",
+    "see Esta sala"
+   ]
+  },
+  {
+   "name": "Pintar e desfazer",
+   "do": [
+    "click Só um campo, para fazeres tudo",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "see O jogo não tem fim",
+    "click Água",
+    "js (() => { const c = document.querySelector('#map'), r = c.getBoundingClientRect(), z = r.width / 15; for (const [t, x] of [['pointerdown', 3], ['pointermove', 6], ['pointerup', 6]]) c.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: r.left + z * (x + .5), clientY: r.top + z * 3.5 })); return Room().map[3].slice(3, 7) === '~~~~'; })()",
+    "click Desfazer",
+    "js !Room().map[3].includes('~')",
+    "click Refazer",
+    "js Room().map[3].includes('~~~~')"
+   ]
+  },
+  {
+   "name": "Uma sala nova e a porta",
+   "do": [
+    "click Só um campo, para fazeres tudo",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "click + Sala nova",
+    "js (document.querySelector('input[name=title]').value = 'Gruta funda') !== ''",
+    "click Gruta",
+    "click Criar",
+    "see Falta ligá-la",
+    "js (() => { Board.set(0, 3, '1'); App.room = 'inicio'; Board.set(14, 3, '1'); Board.set(2, 2, 'F'); App.spot = [14, 3]; touch(); settle(); refresh(); return true; })()",
+    "see Vai dar a: Gruta funda",
+    "see Dá para acabar o jogo."
+   ]
+  },
+  {
+   "name": "Uma pessoa com uma pergunta",
+   "do": [
+    "click Só um campo, para fazeres tudo",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "click \"Pessoas\" in #tabs",
+    "see As pessoas do jogo",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "see Ainda não há ninguém",
+    "click \"+ Pessoa\" in .list",
+    "see Diz a primeira fala",
+    "type Nome = Rosa",
+    "click + fazer uma pergunta",
+    "see Se responder",
+    "click Pôr no mapa",
+    "js App.brush.def.npc === 'pessoa'",
+    "js (() => { Board.set(4, 4, Board.letterFor(App.brush.def)); App.spot = [4, 4]; App.brush = null; touch(); refresh(); return true; })()",
+    "see Mudar o aspeto e as conversas"
+   ]
+  },
+  {
+   "name": "Fica guardado",
+   "do": [
+    "click Portas trancadas, blocos e um chefe",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "js new Promise(r => setTimeout(() => r(true), 1500))",
+    "reload",
+    "count .room = 4"
+   ]
+  },
+  {
+   "name": "De um desenho",
+   "do": [
+    "js delete window.showOpenFilePicker || true",
+    "click Um mapa num papel",
+    "upload Escolher ficheiro = ../samples/mapa.jpg",
+    "see Foi isto que percebi",
+    "count .sketch-row = 8",
+    "click Fazer o jogo",
+    "see Pinta o mapa",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "see Dá para acabar o jogo."
+   ]
+  },
+  {
+   "name": "Um ficheiro estragado",
+   "do": [
+    "click Já tenho um jogo daqui, ou um texto",
+    "type O texto do jogo = {\"name\": \"x\", \"rooms\": {\"a\": {\"map\": [\"###\", \"#Z#\", \"###\"]}}}",
+    "click Abrir o texto colado",
+    "see Este ficheiro não funciona aqui"
+   ]
+  }
+ ]
+}

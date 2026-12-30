@@ -1,0 +1,64 @@
+name: Testes
+
+on:
+  push:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versao:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: A release tem o mesmo número que a ferramenta
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(jq -r .version tool.json)"
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: cd "$(mktemp -d)" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@^1.66.1 && npx playwright install --with-deps chromium firefox webkit
+      - name: O que vem de ui/ está em dia
+        run: node making/build.mjs && git diff --exit-code bases extras
+      - name: Os textos estão em todas as línguas
+        run: node making/lang.mjs
+      - name: A versão é a mesma nos dois sítios
+        run: test "$(jq -r .version tool.json)" = "$(jq -r .version package.json)"
+      - run: node tests/command.mjs
+      - name: O Godot joga o mesmo jogo
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          GODOT="$RUNNER_TEMP/Godot_v4.4.1-stable_linux.x86_64" node tests/godot.mjs
+      - uses: actions/checkout@v7
+        with:
+          repository: goncalo-floro/easytp-tests
+          path: testes
+      - name: A interface, com a ferramenta Testes
+        run: TESTS=testes sh tests/own.sh all
+      - name: Os testes que cada jogo leva passam nos exemplos
+        run: |
+          for kind in adventure maze arena; do
+            node topdown.mjs example $kind > "$RUNNER_TEMP/$kind.json"
+            (cd "$(node topdown.mjs new "$RUNNER_TEMP/$kind.json" "$RUNNER_TEMP/jogos" | tail -1)" && node web-tests/run.mjs all)
+          done
+      - name: Instala-se no Easy Templates e cria um projeto com cada base
+        run: |
+          python -m pip install -q https://github.com/goncalo-floro/easy_templates/archive/refs/heads/main.zip
+          easytp install .
+          for base in web godot; do easytp topdown new "Teste $base" --base $base --in "$RUNNER_TEMP"; done
+          test -s "$RUNNER_TEMP/Teste web/game.js" && test -s "$RUNNER_TEMP/Teste godot/data/game.json"

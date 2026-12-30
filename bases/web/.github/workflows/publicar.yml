@@ -1,0 +1,31 @@
+name: Publicar
+
+# Publica o site no GitHub Pages sempre que muda. Antes, liga-o em Settings > Pages > Source: GitHub Actions.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rm -rf web-tests   # os testes não fazem parte do site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: site
+        uses: actions/deploy-pages@v5

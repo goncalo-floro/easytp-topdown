@@ -1,0 +1,10 @@
+{
+  "name": "easytp-topdown",
+  "version": "0.1.0",
+  "description": "Make top-down games with maps, dialogue and quests from one short JSON file",
+  "repository": "github:goncalo-floro/easytp-topdown",
+  "homepage": "https://goncalo-floro.github.io/easytp-topdown/",
+  "type": "module",
+  "bin": { "easytp-topdown": "topdown.mjs" },
+  "engines": { "node": ">=20" }
+}

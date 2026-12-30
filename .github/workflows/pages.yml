@@ -1,0 +1,60 @@
+name: Site
+
+# O site mostra sempre a última release, e só muda depois de os testes dela passarem.
+on:
+  workflow_run:
+    workflows: [Testes]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publicar:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null) || tag=
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || steps.release.outputs.tag || 'main' }}
+      - run: node making/site.mjs pronto
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pronto
+          include-hidden-files: true
+      - id: site
+        uses: actions/deploy-pages@v5
+
+  # Avisa a lista do Easy Templates, para a versão nova chegar logo à app.
+  # O GitHub só deixa mexer noutro repositório com uma chave própria: o segredo LISTA_TOKEN.
+  lista:
+    needs: publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.LISTA_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Falta o segredo LISTA_TOKEN. A lista vai ver a versão nova quando o horário dela correr."
+            exit 0
+          fi
+          gh api -X POST repos/goncalo-floro/easy-templates-tools/actions/workflows/proprias.yml/dispatches -f ref=main

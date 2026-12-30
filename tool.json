@@ -1,0 +1,19 @@
+{
+  "easytp": 1,
+  "id": "topdown",
+  "name": { "pt": "Top-Down", "en": "Top-Down" },
+  "version": "0.1.0",
+  "description": {
+    "pt": "Faz jogos vistos de cima, com mapas, pessoas que falam, chaves e missões, para o browser, o telemóvel, o Windows e o Godot.",
+    "en": "Make top-down games with maps, people who talk, keys and quests, for browsers, phones, Windows and Godot."
+  },
+  "bases": { "web": { "pt": "Browser, telemóvel e Windows", "en": "Browsers, phones and Windows" }, "godot": "Godot 4" },
+  "options": {
+    "kind": {
+      "type": "choice",
+      "name": { "pt": "Começar com", "en": "Start with" },
+      "choices": { "adventure": { "pt": "Aventura", "en": "Adventure" }, "maze": { "pt": "Castelo com chaves", "en": "Castle with keys" }, "arena": { "pt": "Luta", "en": "Fighting" }, "blank": { "pt": "Mapa vazio", "en": "Empty map" } }
+    },
+    "tests": { "type": "bool", "default": true, "name": { "pt": "Com testes, que correm sozinhos no GitHub (só para o browser)", "en": "With tests that run by themselves on GitHub (browser only)" } }
+  }
+}
