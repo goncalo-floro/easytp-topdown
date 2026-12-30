@@ -2,7 +2,7 @@
   "easytp": 1,
   "id": "topdown",
   "name": { "pt": "Top-Down", "en": "Top-Down" },
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": {
     "pt": "Faz jogos vistos de cima, com mapas, pessoas que falam, chaves e missões, para o browser, o telemóvel, o Windows e o Godot.",
     "en": "Make top-down games with maps, people who talk, keys and quests, for browsers, phones, Windows and Godot."
@@ -15,5 +15,19 @@
       "choices": { "adventure": { "pt": "Aventura", "en": "Adventure" }, "maze": { "pt": "Castelo com chaves", "en": "Castle with keys" }, "arena": { "pt": "Luta", "en": "Fighting" }, "blank": { "pt": "Mapa vazio", "en": "Empty map" } }
     },
     "tests": { "type": "bool", "default": true, "name": { "pt": "Com testes, que correm sozinhos no GitHub (só para o browser)", "en": "With tests that run by themselves on GitHub (browser only)" } }
+  },
+  "can": [
+    {"pt": "Aventuras vistas de cima, com salas ligadas, chaves, baús e missões", "en": "Top-down adventures with linked rooms, keys, chests and quests"},
+    {"pt": "Conversas com escolhas, inimigos, chefes, espadas e arcos", "en": "Dialogue with choices, enemies, bosses, swords and bows"},
+    {"pt": "Fazer o jogo a partir de um desenho em papel", "en": "Make the game from a drawing on paper"},
+    {"pt": "Confirmar sozinho que o jogo se consegue acabar", "en": "Check by itself that the game can be finished"},
+    {"pt": "Sai para browser, telemóvel, Windows e Godot", "en": "Exports to browsers, phones, Windows and Godot"}
+  ],
+  "commands": {
+    "new": {"use": {"pt": "JOGO.json|DESENHO.jpg [PASTA]", "en": "GAME.json|DRAWING.jpg [FOLDER]"}, "about": {"pt": "Fazer o jogo", "en": "Make the game"}, "first": true, "more": {"pt": "Cria uma pasta com o nome do jogo. Nunca escreve por cima de outra.", "en": "Creates a folder with the game's name. It never overwrites another one."}, "options": {"--base": {"arg": "web|godot", "about": {"pt": "web para browser, telemóvel e Windows (o normal), ou um projeto Godot 4", "en": "web for browsers, phones and Windows (the default), or a Godot 4 project"}}, "--name": {"arg": {"pt": "NOME", "en": "NAME"}, "about": {"pt": "Outro nome para o projeto", "en": "Another name for the project"}}, "--names": {"arg": "\"X=Y\"", "about": {"pt": "Quando o desenho não foi bem lido: a coisa X é Y", "en": "When the drawing was misread: thing X is Y"}}, "--no-tests": {"about": {"pt": "Sem os testes que cada projeto leva", "en": "Without the tests that come with each project"}}}, "examples": ["new game.json", {"pt": "new desenho.jpg jogos", "en": "new drawing.jpg games"}, "new game.json --base godot"]},
+    "check": {"use": {"pt": "JOGO.json", "en": "GAME.json"}, "about": {"pt": "Dizer o que está mal, e se o jogo se consegue acabar", "en": "Say what is wrong, and whether the game can be finished"}, "examples": ["check game.json"]},
+    "update": {"use": {"pt": "PASTA", "en": "FOLDER"}, "about": {"pt": "Atualizar um jogo depois de mudares o game.js", "en": "Update a game after you change its game.js"}, "more": {"pt": "Em Godot, o ficheiro a mudar é o data/game.json. As imagens que mudaste ficam como estão.", "en": "In Godot, the file to change is data/game.json. Pictures you changed stay as they are."}, "examples": [{"pt": "update \"O meu jogo\"", "en": "update \"My game\""}]},
+    "draw": {"use": {"pt": "DESENHO.jpg [JOGO.json]", "en": "DRAWING.jpg [GAME.json]"}, "about": {"pt": "Só a descrição de um desenho, para a mudares antes", "en": "Only the description of a drawing, to change it first"}, "options": {"--names": {"arg": "\"X=Y\"", "about": {"pt": "Quando o desenho não foi bem lido: a coisa X é Y", "en": "When the drawing was misread: thing X is Y"}}}, "examples": [{"pt": "draw desenho.jpg game.json", "en": "draw drawing.jpg game.json"}]},
+    "example": {"use": "[adventure|maze|arena|blank]", "about": {"pt": "Mostrar um jogo inteiro, para começares", "en": "Print a whole game to start from"}, "first": true, "examples": ["example adventure > game.json"]}
   }
 }

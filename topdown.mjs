@@ -4,12 +4,12 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { start } from "./cli/help.mjs";
 import { png } from "./cli/png.mjs";
 for (const f of ["world", "player", "core", "art", "play", "examples", "export"]) await import(`./ui/${f}.js`);
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url)), TOOL = JSON.parse(readFileSync(path.join(ROOT, "tool.json"), "utf8")), portuguese = /^pt/i.test(process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale), say = (pt, en) => portuguese ? pt : en, stop = text => { console.error(text); process.exit(1); };
-const { values, positionals: [command = "help", file, where] } = parseArgs({ allowPositionals: true, options: { help: { type: "boolean", short: "h" }, base: { type: "string" }, name: { type: "string" }, names: { type: "string", multiple: true }, "no-tests": { type: "boolean" } } });
+const ROOT = path.dirname(fileURLToPath(import.meta.url)), TOOL = JSON.parse(readFileSync(path.join(ROOT, "tool.json"), "utf8")), portuguese = /^pt/i.test(process.env.EASY_TEMPLATES_LANG || process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale), say = (pt, en) => portuguese ? pt : en, stop = text => { console.error(text); process.exit(1); };
+const { values, positionals: [command = "help", file, where] } = start(ROOT, { "": ["GUIDE.md", "FORMAT.md"] }, { base: { type: "string" }, name: { type: "string" }, names: { type: "string", multiple: true }, "no-tests": { type: "boolean" } });
 const folderName = name => String(name).replace(/[<>:"/\\|?*\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, "$1 1").slice(0, 80).trim();
 
 /** Diz o que está mal e pára se for grave. */
@@ -26,8 +26,7 @@ const write = (target, files, beside) => { for (const [name, v] of Object.entrie
 const sha = data => createHash("sha1").update(data).digest("hex").slice(0, 12), drawnOf = files => Object.fromEntries(Object.entries(files).filter(([f, v]) => v.sheet && f.startsWith("assets/")).map(([f, v]) => [f, sha(png(v.sheet))])); // o que foi desenhado aqui: se ninguém lhe mexeu, volta a desenhar-se
 const all = folder => readdirSync(folder, { recursive: true }).filter(f => !/node_modules|\.results|(^|[\\/])\.godot/.test(f) && statSync(path.join(folder, f)).isFile());
 
-if (values.help || command === "help") console.log(readFileSync(path.join(ROOT, "GUIDE.md"), "utf8"));
-else if (command === "example") { const kind = file ?? "adventure"; if (!Examples.KINDS[kind]) stop(say(`Há estes exemplos: ${Object.keys(Examples.KINDS).join(", ")}`, `There are these examples: ${Object.keys(Examples.KINDS).join(", ")}`)); console.log(Core.text({ ...Examples.make(kind, portuguese ? "pt" : "en"), ...(values.name && { name: values.name }) }).trimEnd()); }
+if (command === "example") { const kind = file ?? "adventure"; if (!Examples.KINDS[kind]) stop(say(`Há estes exemplos: ${Object.keys(Examples.KINDS).join(", ")}`, `There are these examples: ${Object.keys(Examples.KINDS).join(", ")}`)); console.log(Core.text({ ...Examples.make(kind, portuguese ? "pt" : "en"), ...(values.name && { name: values.name }) }).trimEnd()); }
 else if (command === "check") { const game = load(file); inspect(game); const r = Core.solve(game), run = r.won && Player.play(game); console.log(`OK: ${Object.keys(game.rooms).length} ${say("salas", "rooms")}${r.won ? say(". Dá para acabar o jogo", ". The game can be finished") : ""}${run?.won ? say(`, e um jogador automático acabou-o em ${run.time} s`, `, and an automatic player finished it in ${run.time} s`) : ""}`); if (run && !run.won) console.error(say("aviso  um jogador automático não o conseguiu acabar. Joga essa parte uma vez, e tira da lista de testes “Dá para o acabar” se for de propósito", "warning  an automatic player couldn't finish it. Play that part once, and take “It can be finished” off the test list if it is on purpose")); if (r.order.length) console.log(`${say("Um caminho", "One way")}: ${r.order.map(o => `${o.room} ${o.who ?? o.what}`).join(" > ")}`); }
 else if (command === "draw") { const game = await draw(file), to = where ?? "game.json"; if (existsSync(to)) stop(say(`Já existe ${to}`, `${to} already exists`)); writeFileSync(to, Core.text(game)); inspect(game); console.log(to); }
 else if (command === "new") {
@@ -39,4 +38,4 @@ else if (command === "new") {
   const target = path.resolve(where ?? file ?? "."), base = [["web", "game.js"], ["godot", "data/game.json"]].find(([, f]) => existsSync(path.join(target, f))); if (!base) stop(say(`${target} não é um jogo feito com esta ferramenta`, `${target} isn't a game made with this tool`)); const from = where ? file : path.join(target, base[1]), game = load(from); inspect(game);
   const files = Export.build(game, base[0]), book = path.join(target, ".easytp.json"); let mark = {}; try { mark = JSON.parse(readFileSync(book, "utf8")); } catch { /* um projeto sem registo */ } const fresh = drawnOf(files), old = mark.drawn ?? {}, known = new Set(Object.keys(files)); for (const f of existsSync(path.join(target, "assets")) ? readdirSync(path.join(target, "assets")) : []) if (known.has(`assets/${f}`)) { const now = sha(readFileSync(path.join(target, "assets", f))); if (now !== old[`assets/${f}`]) { delete files[`assets/${f}`]; delete fresh[`assets/${f}`]; } } else if (/^(npc|item|enemy|tiles|scene)-.*\.png$/.test(f)) rmSync(path.join(target, "assets", f)); // o que a pessoa trocou fica como está
   write(target, { ...files, ...(mark.tool && { ".easytp.json": JSON.stringify({ ...mark, drawn: fresh }, null, 2) + "\n" }) }, where ? path.dirname(path.resolve(file)) : target); console.log(target);
-} else stop(say(`Não conheço “${command}”. Há new, check, draw, update, example e help.`, `Unknown “${command}”. There are new, check, draw, update, example and help.`));
+}

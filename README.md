@@ -27,8 +27,9 @@ Para o mostrares, o Exportar também leva imagens para a [Montra](https://github
 ## Usar
 
 ```bash
-easytp install goncalo-floro/easytp-topdown
+easytp install topdown
 easytp topdown                        # abre a interface
+easytp help topdown                   # os comandos todos
 ```
 
 Ou sem a app:

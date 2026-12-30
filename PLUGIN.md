@@ -10,7 +10,7 @@ It prints the map it understood. A name it knows (wall, tree, water, house, door
 
 ## From an idea
 
-1. `TOOL help` prints the format of the file. Read it once.
+1. `TOOL help guide` prints the format of the file. Read it once.
 2. Write a `game.json` with the maps, the people and what they say. Two to four rooms are enough for a first version.
 3. `TOOL check game.json` lists every mistake with where it is, and plays the game to say whether it can be finished and in what order. Look at the warnings too. You don't need to play it yourself.
 4. `TOOL new game.json FOLDER` makes the project. `--base web` (browsers, phones and Windows) is the default, and `--base godot` makes a Godot 4 project. If the person didn't choose, use `web` and say so.
