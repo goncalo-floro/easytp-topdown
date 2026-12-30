@@ -34,7 +34,7 @@ const Pics = {
     const swap = Game()?.images?.[name], mine = swap && this.own.get(swap.file ?? swap); if (mine) return mine; const [kind, id] = name.split(":"), C = Core.COLORS, g = Game();
     if (kind === "hero") return this.keep(`p:${g.hero}`, () => Art.peopleSheet(g.hero ?? "boy")); if (kind === "npc") { const p = g.people?.[id] ?? {}; return this.keep(`p:${p.look}:${p.color}`, () => Art.peopleSheet(p.look ?? "elder", C[p.color])); }
     if (kind === "item") { const i = g.items?.[id] ?? { look: "key" }; return this.keep(`i:${i.look}:${i.color}`, () => Art.item(i.look ?? "gem", C[i.color])); } if (kind === "enemy") { const e = World.enemyOf(g, id); return this.keep(`e:${e.look}:${e.color}`, () => Art.monsterSheet(e.look, C[e.color])); }
-    if (kind === "tiles") return this.tiles(id); return this.keep(name, () => ({ coin: Art.coin, heart: () => Art.item("heart"), key: () => Art.item("key") })[name]?.() ?? Art.item("gem"));
+    if (kind === "scene") return this.keep(name, () => Art.scene(id)); if (kind === "tiles") return this.tiles(id); return this.keep(name, () => ({ coin: Art.coin, heart: () => Art.item("heart"), key: () => Art.item("key") })[name]?.() ?? Art.item("gem"));
   },
   still: name => { const s = Game()?.images?.[name]; return Boolean(s && !s.sheet && Pics.own.get(s.file ?? s)); },
   /** Abre as imagens que a pessoa escolheu. */

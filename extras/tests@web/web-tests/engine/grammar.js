@@ -6,7 +6,7 @@ globalThis.Grammar = (() => {
     open: { needs: ["page"], group: "go" }, reload: { needs: [], group: "go" }, back: { needs: [], group: "go" },
     click: { needs: ["target"], group: "do" }, double: { needs: ["target"], group: "do" }, hover: { needs: ["target"], group: "do" },
     type: { needs: ["target", "value"], group: "do" }, choose: { needs: ["target", "value"], group: "do" }, check: { needs: ["target"], group: "do" }, uncheck: { needs: ["target"], group: "do" },
-    press: { needs: ["key"], group: "do" }, drag: { needs: ["target", "to"], group: "do" }, upload: { needs: ["target", "value"], group: "do" },
+    press: { needs: ["key"], group: "do" }, hold: { needs: ["keys"], group: "do" }, drag: { needs: ["target", "to"], group: "do" }, upload: { needs: ["target", "value"], group: "do" },
     see: { needs: ["target"], may: "value", group: "see" }, gone: { needs: ["target"], group: "see" }, count: { needs: ["target", "number"], group: "see" }, list: { needs: ["target", "value"], group: "see" }, on: { needs: ["target"], group: "see" }, off: { needs: ["target"], group: "see" }, title: { needs: ["text"], group: "see" }, address: { needs: ["text"], group: "see" },
     phone: { needs: [], group: "how" }, computer: { needs: [], group: "how" }, dark: { needs: [], group: "how" }, light: { needs: [], group: "how" }, language: { needs: ["text"], group: "how" },
     frame: { needs: [], may: "target", group: "how" }, wait: { needs: ["number"], group: "how" }, js: { needs: ["text"], group: "how" }
@@ -47,6 +47,7 @@ globalThis.Grammar = (() => {
       if (verb === "list" && !target(pair[0]).css) { const t = target(pair[0]); return { ...out, target: { ...t, css: t.text }, value: pair[1] }; } // uma lista é sempre CSS, mesmo só com li
       return { ...out, target: target(pair ? pair[0] : rest), ...(pair && { value: pair[1].replace(/^"(.*)"$/s, "$1") }) };
     }
+    if (needs[0] === "keys") { const m = /^(\S+(?:\s*\+\s*\S+)*?)\s+(\d+(?:\.\d+)?)$/.exec(rest); return m ? { ...out, keys: m[1].split("+").map(k => k.trim()), seconds: Math.min(30, +m[2]) } : { problem: "hold", verb }; }
     if (needs[0] === "number") return /^\d+$/.test(rest) ? { ...out, value: rest } : { problem: "number", verb };
     if (needs[0] === "page" && !/^(\/|https?:\/\/)/.test(rest)) return { ...out, value: `/${rest}` };
     return { ...out, value: verb === "js" ? rest : rest.replace(/^=\s*/, "").replace(/^"(.*)"$/s, "$1") };
@@ -89,7 +90,7 @@ globalThis.Grammar = (() => {
     });
     return out;
   }
-  const HOW = { type: "type Email = ana@x.pt", choose: "choose País = Portugal", count: "count .card = 3", list: "list .card = Um | Dois", upload: "upload Foto = foto.png", drag: "drag Peça -> Caixa", open: "open /sobre.html", click: "click Jogar", see: "see Nível 1", gone: "gone A carregar", press: "press Enter", wait: "wait 500" };
+  const HOW = { type: "type Email = ana@x.pt", choose: "choose País = Portugal", count: "count .card = 3", list: "list .card = Um | Dois", upload: "upload Foto = foto.png", drag: "drag Peça -> Caixa", open: "open /sobre.html", click: "click Jogar", see: "see Nível 1", gone: "gone A carregar", press: "press Enter", hold: "hold ArrowRight 0.5", wait: "wait 500" };
   /** Um problema numa frase. say(pt, en) escolhe a língua. */
   function explain(p, say) {
     const how = HOW[p.verb] ? ` ${say("Assim:", "Like this:")} ${HOW[p.verb]}` : "";
@@ -102,7 +103,7 @@ globalThis.Grammar = (() => {
       blind: () => say(`“${p.got}” não confirma nada. Junta um see, gone, count, list, on, off, title, address ou js`, `“${p.got}” doesn't confirm anything. Add a see, gone, count, list, on, off, title, address or js`),
       empty: () => say("passo vazio", "empty step"), verb: () => `“${p.verb}” ${say("não é um passo. Há: ", "isn't a step. There is: ")}${p.can.join(", ")}`,
       extra: () => say(`${p.verb} não leva mais nada`, `${p.verb} takes nothing else`), missing: () => say(`${p.verb} precisa de saber em quê.`, `${p.verb} needs to know what.`) + how,
-      value: () => say(`falta o “ = ” com o valor.`, `the “ = ” with the value is missing.`) + how, number: () => say("tem de ser um número.", "must be a number.") + how, drag: () => say("diz para onde.", "say where to.") + how
+      value: () => say(`falta o “ = ” com o valor.`, `the “ = ” with the value is missing.`) + how, number: () => say("tem de ser um número.", "must be a number.") + how, drag: () => say("diz para onde.", "say where to.") + how, hold: () => say("diz a tecla e quantos segundos.", "say the key and how many seconds.") + how
     })[p.code]();
   }
   return { expand, VERBS, CHECKS, BROWSERS, parse, target, problems, explain };

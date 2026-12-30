@@ -8,14 +8,14 @@ const quote = t => `“${t}”`, sleep = ms => new Promise(r => setTimeout(r, ms
 class Wrong extends Error {}
 
 export async function context(browser, o, patience = WAIT) {
-  const it = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: o.language, colorScheme: o.dark ? "dark" : "light", reducedMotion: o.motion ? "no-preference" : "reduce", ignoreHTTPSErrors: true });
+  const it = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: o.language, colorScheme: o.dark ? "dark" : "light", reducedMotion: o.motion ? "no-preference" : "reduce", ignoreHTTPSErrors: true, hasTouch: Boolean(o.touch) });
   await it.addInitScript(look); it.setDefaultTimeout(patience);
   return it;
 }
 const short = text => text.replace(/\u001b\[[\d;]*m/g, "").split("\n")[0].replace(/^\w*\.?\w+: /, "").slice(0, 160);
 
 export async function runTest(browser, test, { url, options, Grammar, folder, shots, say, patience = WAIT, states, desk }) {
-  const urls = new Set(), errors = [], consoles = []; const again = desk?.page && !desk.page.isClosed() ? desk : null; let ctx = again ? desk.ctx : await context(browser, options, patience), page, where, opened = false, at = 0, shape = null, spot = null;
+  const urls = new Set(), errors = [], consoles = []; const again = desk?.page && !desk.page.isClosed() ? desk : null; let ctx = again ? desk.ctx : await context(browser, options, patience), page, where, opened = false, at = 0, shape = null, spot = null, touch = false;
   const start = async () => {
     page = again && again.page && ctx === again.ctx ? again.page : await ctx.newPage(); where = page; if (shape) await page.setViewportSize(shape);
     page.on("pageerror", e => errors.push(short(String(e.message ?? e)))); page.on("console", m => { if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) consoles.push(m.text().split("\n")[0].slice(0, 160)); });
@@ -46,13 +46,14 @@ export async function runTest(browser, test, { url, options, Grammar, folder, sh
   const size = async s => { shape = s; await page.setViewportSize(s); };
   const DO = {
     open: s => go(s.value), reload: () => page.reload(), back: () => page.goBack(),
-    click: s => act(s.target, "click", e => e.click()), double: s => act(s.target, "click", e => e.dblclick()), hover: s => act(s.target, "click", e => e.hover()),
+    click: s => act(s.target, "click", e => touch ? e.tap() : e.click()), double: s => act(s.target, "click", e => e.dblclick()), hover: s => act(s.target, "click", e => e.hover()),
     type: s => act(s.target, "field", async e => { // por trás de uma janela, o campo não aceita nada e não se queixa: tenta-se até aceitar
       await until(async () => { await e.fill(s.value); return await e.evaluate(n => n.getRootNode().activeElement === n || n.type === "range" || n.type === "color") || undefined; }, async () => say(`${s.target.css ?? quote(s.target.text)} não aceita texto agora`, `${s.target.css ?? quote(s.target.text)} doesn't take text now`));
     }),
     choose: s => act(s.target, "field", async e => { if (await e.evaluate(n => n.tagName === "SELECT")) { const can = await e.evaluate(n => [...n.options].map(o => o.label.trim())); if (!can.includes(s.value)) throw new Wrong(say(`não há ${quote(s.value)}. Há: `, `there is no ${quote(s.value)}. There is: `) + can.slice(0, 12).map(quote).join(", ")); await e.selectOption({ label: s.value }); } else { await e.click(); await DO.click({ target: Grammar.target(`"${s.value}"`) }); } }),
     check: s => tick(s, true), uncheck: s => tick(s, false),
-    press: s => page.keyboard.press(s.value).catch(e => { throw new Wrong(short(e.message)); }),
+    press: s => page.keyboard.press(s.value, { delay: 50 }).catch(e => { throw new Wrong(short(e.message)); }), // um toque instantâneo escapa a um jogo, que só olha uma vez por imagem
+    async hold(s) { const down = []; try { for (const k of s.keys) { await page.keyboard.down(k); down.push(k); } await sleep(s.seconds * 1000); } catch (e) { throw new Wrong(short(e.message)); } finally { for (const k of down) await page.keyboard.up(k).catch(() => {}); } await sleep(40); },
     async drag(s) { const [x, y] = await middle(await handle(s.target, "click")); await page.mouse.move(x, y); await page.mouse.down(); const [u, v] = s.by ? [x + s.by[0], y + s.by[1]] : await middle(await handle(s.to, "click")); await page.mouse.move((x + u) / 2, (y + v) / 2, { steps: 4 }); await page.mouse.move(u, v, { steps: 6 }); await page.mouse.up(); },
     async upload(s) { // um campo de ficheiro, ou um botão que abre a janela de escolher
       const file = path.resolve(folder, s.value); if (!existsSync(file)) throw new Wrong(say(`não há o ficheiro ${s.value} ao lado do tests.json`, `there is no file ${s.value} next to tests.json`));
@@ -72,9 +73,10 @@ export async function runTest(browser, test, { url, options, Grammar, folder, sh
     on: s => usable(s, true), off: s => usable(s, false),
     async title(s) { await until(async () => (await page.title()).toLowerCase().includes(s.value.toLowerCase()) || undefined, async () => `${say("o título é", "the title is")} ${quote(await page.title())}`); },
     async address(s) { const now = () => { const u = new URL(page.url()), full = page.url().startsWith(url) ? `/${page.url().slice(url.length)}` : page.url(); const plain = t => t.replace(/\/index\.html(?=$|[?#])/, "/"); return plain(/[?#]/.test(s.value) ? full : full.replace(/[?#].*$/, "") || u.pathname); }, wanted = s.value.replace(/\/index\.html(?=$|[?#])/, "/"); await until(async () => now() === wanted || undefined, async () => `${say("está em", "it is at")} ${now()}`); },
-    phone: () => size({ width: 390, height: 844 }), computer: () => size({ width: 1280, height: 800 }),
+    async phone() { const s = { width: 390, height: 844 }; if (opened || touch) return size(s); shape = s; touch = true; await ctx.close(); ctx = await context(browser, { ...options, touch }, patience); await start(); }, // no início é um telemóvel a sério: os cliques são toques
+    computer: () => size({ width: 1280, height: 800 }),
     dark: () => page.emulateMedia({ colorScheme: "dark" }), light: () => page.emulateMedia({ colorScheme: "light" }),
-    async language(s) { const now = page.url(); await ctx.close(); ctx = await context(browser, { ...options, language: s.value }); await start(); if (opened) await go(now); },
+    async language(s) { const now = page.url(); await ctx.close(); ctx = await context(browser, { ...options, touch, language: s.value }); await start(); if (opened) await go(now); },
     async frame(s) { if (!s.target) { where = page; return; } where = await until(async () => { const h = await where.evaluateHandle(w => (w.css ? __look.find(w, "see").shown : [...document.querySelectorAll("iframe")].filter(f => [f.title, f.name].includes(w.text)))[w.nth - 1] ?? null, s.target); return await h.asElement()?.contentFrame() ?? undefined; }, () => missing(s.target, "see")); },
     wait: s => sleep(Math.min(30000, +s.value)),
     async js(s) { let got; await until(async () => { got = await where.evaluate(`(async () => (${s.value}))()`); return got ? true : undefined; }, async () => `${say("deu", "it gave")} ${String(JSON.stringify(got)).slice(0, 120)}`); }
@@ -98,7 +100,7 @@ export async function runTest(browser, test, { url, options, Grammar, folder, sh
   } catch { /* sem imagem */ }
   out.again = Boolean(again);
   // Abrir uma janela nova custa mais do que o teste. Se correu bem, limpa-se tudo o que o site guardou e usa-se a mesma no seguinte
-  if (desk) { desk.page = null; if (!why && !test.do.some(s => /^(language|frame)\b/.test(s)) && ctx.pages().length === 1) try {
+  if (desk) { desk.page = null; if (!why && !test.do.some(s => /^(language|frame|phone)\b/.test(s)) && ctx.pages().length === 1) try {
     page.removeAllListeners(); await page.evaluate(async () => { localStorage.clear(); sessionStorage.clear(); for (const d of await indexedDB.databases?.() ?? []) indexedDB.deleteDatabase(d.name); for (const k of await globalThis.caches?.keys() ?? []) await caches.delete(k); for (const r of await navigator.serviceWorker?.getRegistrations() ?? []) await r.unregister(); }); await ctx.clearCookies(); await page.goto("about:blank"); await page.emulateMedia({ colorScheme: "light", reducedMotion: options.motion ? "no-preference" : "reduce" }); await page.setViewportSize({ width: 1280, height: 800 }); Object.assign(desk, { ctx, page }); return out;
   } catch { /* fecha-se, e o seguinte abre outra */ } }
   await ctx.close().catch(() => {});

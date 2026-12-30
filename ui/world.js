@@ -60,8 +60,9 @@ globalThis.World = (() => {
   const ORDER = ["ground0", "ground1", "ground2", "ground3", "path", "bridge", "plants0", "plants1", "spikes", "water0", "water1", "shore", "wallTop", "wallFront", "tree", "rock", "roof", "roofEdge", "houseWall", "houseWindow", "door", "lock", "gate", "gateOpen", "plate", "plateDown", "block", "chest", "chestOpen", "sign", "end", "stairs"];
   const ROW = 8;
   const foesOf = game => new Set(Object.values(game.rooms).flatMap(r => r.map.flatMap(m => [...m])).map(c => meaning(game, c)).filter(m => m?.thing === "enemy").map(m => m.enemy));
+  const scenesOf = game => new Set(Object.values(game.legend ?? {}).filter(d => d.sign !== undefined && d.look).map(d => d.look));
   /** Os nomes das imagens de um jogo, sem as desenhar. */
-  const names = game => ["hero", "coin", "heart", "heartEmpty", "key", "arrow", "spit", "swing", ...new Set(Object.values(game.rooms).map(r => `tiles:${r.theme ?? "field"}`)), ...Object.keys(game.people ?? {}).map(i => `npc:${i}`), ...Object.keys(game.items ?? {}).map(i => `item:${i}`), ...[...foesOf(game)].map(i => `enemy:${i}`)];
+  const names = game => ["hero", "coin", "heart", "heartEmpty", "key", "arrow", "spit", "swing", ...new Set(Object.values(game.rooms).map(r => `tiles:${r.theme ?? "field"}`)), ...Object.keys(game.people ?? {}).map(i => `npc:${i}`), ...Object.keys(game.items ?? {}).map(i => `item:${i}`), ...[...foesOf(game)].map(i => `enemy:${i}`), ...[...scenesOf(game)].map(i => `scene:${i}`)];
 
   class Session {
     /** on(o que aconteceu, dados) serve para os sons, as conversas e os efeitos. saved é o que save() devolveu. */
@@ -223,5 +224,5 @@ globalThis.World = (() => {
     fr: { locked: "C'est fermé. Il te faut la clé.", shut: "Il reste quelque chose à faire.", start: "Commencer", go: "Continuer", again: "Rejouer", win: "Tu as réussi !", pause: "Pause", restart: "Recommencer", quests: "Quêtes", none: "Tu n'as pas encore de quête.", new: "Nouvelle quête", done: "Quête accomplie", got: "Tu as obtenu", act: "Parler, ouvrir et attaquer", shoot: "Tirer", keys: "Flèches ou WASD pour marcher, Espace pour parler, ouvrir et attaquer", bow: "X pour tirer" },
     de: { locked: "Verschlossen. Dir fehlt der Schlüssel.", shut: "Es gibt noch etwas zu tun.", start: "Start", go: "Weiter", again: "Noch einmal spielen", win: "Geschafft!", pause: "Pause", restart: "Von vorn beginnen", quests: "Aufgaben", none: "Du hast noch keine Aufgaben.", new: "Neue Aufgabe", done: "Aufgabe erledigt", got: "Du hast bekommen", act: "Reden, öffnen und angreifen", shoot: "Schießen", keys: "Pfeile oder WASD zum Gehen, Leertaste zum Reden, Öffnen und Angreifen", bow: "X zum Schießen" }
   };
-  return { ORDER, ROW, names, foesOf, TILES, ENEMIES, DIRS, Session, meaning, enemyOf, doors, other, landing, terms, amount, list, open, at };
+  return { ORDER, ROW, names, foesOf, scenesOf, TILES, ENEMIES, DIRS, Session, meaning, enemyOf, doors, other, landing, terms, amount, list, open, at };
 })();

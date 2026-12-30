@@ -50,7 +50,7 @@ Cada letra é um quadrado. As linhas têm todas o mesmo tamanho.
 
 - **Portas:** o mesmo número em dois sítios liga-os. Precisam de um quadrado livre ao lado. Numa casa, põe o número no meio da última linha de `H`.
 - **Portões `G`:** abrem com todos os `_` da sala carregados. Numa sala sem `_`, abrem quando não sobrarem inimigos.
-- **As outras letras** dizes tu em `legend`: `{ "npc": id }`, `{ "sign": "texto" }`, `{ "item": id }`, `{ "chest": "3 coins" }`, `{ "enemy": id }`, `{ "lock": id }` (com `"keep": true` não o gasta), `{ "tile": "T" }`.
+- **As outras letras** dizes tu em `legend`: `{ "npc": id }`, `{ "sign": "texto" }` (com `"look"`: `lighthouse`, `boat` ou `well`, é um farol, um barco ou um poço em vez de uma placa), `{ "item": id }`, `{ "chest": "3 coins" }`, `{ "enemy": id }`, `{ "lock": id }` (com `"keep": true` não o gasta), `{ "tile": "T" }`.
 
 ## As partes
 

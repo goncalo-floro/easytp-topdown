@@ -30,7 +30,7 @@ Each character is one square, and all rows have the same length.
 
 - **Doors:** the same number in exactly two places links them. Each needs a free square next to it. In a house, put the number in the middle of the last row of `H`.
 - **Gates:** `G` opens when every `_` in the room is pressed. In a room without `_`, it opens when no enemies are left.
-- **Other characters** go in `legend`: `{ "npc": id }`, `{ "sign": "text" }`, `{ "item": id }`, `{ "chest": "3 coins" }`, `{ "enemy": id }`, `{ "lock": id }` (add `"keep": true` so it isn't used up), `{ "tile": "T" }`.
+- **Other characters** go in `legend`: `{ "npc": id }`, `{ "sign": "text" }` (with `"look"`: `lighthouse`, `boat` or `well`, it is that big thing instead of a sign), `{ "item": id }`, `{ "chest": "3 coins" }`, `{ "enemy": id }`, `{ "lock": id }` (add `"keep": true` so it isn't used up), `{ "tile": "T" }`.
 
 ## The parts
 

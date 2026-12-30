@@ -462,7 +462,9 @@ func _look(x: int, y: int) -> String:
 	var by := [_kind(x + 1, y), _kind(x - 1, y), _kind(x, y + 1), _kind(x, y - 1)]
 	if by.count("path") > 1:
 		return "path"
-	if by.count("bridge") > 0 and by.count("water") > 1:
+	if m.get("look", "") == "boat" and by.count("water") > 0:
+		return "water0"
+	if by.count("bridge") > 1 or by.count("bridge") > 0 and by.count("water") > 1:
 		return "bridge"
 	return "ground%d" % (0 if h < 6 else 1 if h < 8 else 2 if h < 10 else 3)
 
@@ -526,7 +528,10 @@ func _thing(t: Dictionary, sheet: Texture2D) -> void:
 			swing.call()
 		return
 	var tile: String = {"lock": "lock", "gate": "gateOpen" if t.get("opened", false) else "gate", "plate": "plateDown" if t.get("down", false) else "plate", "block": "block", "chest": "chestOpen" if t.get("opened", false) else "chest", "sign": "sign", "end": "end"}.get(t.thing, "")
-	if tile != "":
+	if t.thing == "sign" and t.get("look", "") != "" and picture("scene:" + t.look) != null: # uma coisa grande: assenta no fundo do quadrado e cresce para cima
+		var tall := picture("scene:" + t.look)
+		draw_texture(tall, Vector2(roundf(at.x + N / 2.0 - tall.get_width() / 2.0), at.y + N - tall.get_height()))
+	elif tile != "":
 		_square(sheet, tile, at)
 	elif t.thing == "npc":
 		_person("npc:" + t.npc, t.get("face", "down"), 0, middle)

@@ -110,16 +110,24 @@ globalThis.Art = (() => {
   const swing = () => { const s = new Sheet(N, N); for (let i = 0; i <= 40; i++) { const a = -1.1 + i / 40 * 2.2; for (let r = 0; r < 3; r++) s.dot(Math.round(1 + Math.cos(a) * (10 + r)), Math.round(7.5 + Math.sin(a) * (10 + r) * .72), r === 2 ? "#ffffff" : r ? "#dff1ff" : "#9fd0f0"); } return s; };
 
   const { foesOf } = World;
+  /** Coisas grandes para pôr no mapa. Ocupam um quadrado em baixo, e o resto sobe por trás. */
+  const SCENES = {
+    lighthouse: () => { const s = new Sheet(32, 62), W = "#f4efe4", R = "#d8443c"; for (let y = 16; y < 58; y++) { const half = 6 + (y - 16) / 9, c = Math.floor((y - 16) / 8.4) % 2 ? R : W; for (let x = Math.ceil(16 - half); x < 16 + half; x++) s.dot(x, y, x > 16 + half * .35 ? dark(c, .22) : x < 16 - half * .6 ? light(c, .3) : c); } s.box(8, 14, 16, 2, "#4a5264").box(8, 14, 16, 1, "#7a8494").box(10, 7, 12, 7, "#4a5264").box(11, 8, 10, 6, "#ffe48a").box(13, 8, 5, 6, "#fff8d8").box(15, 7, 1, 7, "#4a5264"); for (let i = 0; i < 5; i++) s.box(9 + i, 6 - i, 14 - i * 2, 1, i ? "#d8443c" : "#a5322e"); s.box(15, 0, 2, 2, "#4a5264").box(13, 50, 6, 8, "#6f4526").box(14, 51, 4, 7, "#8a5a35").dot(17, 54, "#f3c93f").box(14, 24, 3, 4, "#3f74b8").box(15, 38, 3, 4, "#3f74b8").box(5, 58, 22, 3, "#9aa3ad").box(5, 58, 22, 1, "#c8ced6"); return s.ink(); },
+    boat: () => new Sheet(32, 30).box(15, 2, 2, 20, "#8a5a35").text(17, 4, ["a..........", "aaa........", "aaaaa......", "aaaaaaa....", "aaaaaaaaa..", "aaaaaaaaaa.", "aaaaaaaaaaa", "bbbbbbbbbbb"], { a: "#f4efe4", b: "#d8443c" }).text(8, 7, ["......a", ".....aa", "....aaa", "...aaaa", "..aaaaa", ".aaaaaa"], { a: "#dcd4c2" }).box(3, 20, 26, 2, "#c98f56").box(4, 22, 24, 2, "#a5713f").box(6, 24, 20, 2, "#8a5a35").box(8, 26, 16, 1, "#6f4526").ink(),
+    well: () => new Sheet(20, 28).box(3, 8, 2, 12, "#8a5a35").box(15, 8, 2, 12, "#8a5a35").box(1, 5, 18, 3, "#b64a3a").box(3, 2, 14, 3, "#d2604c").box(9, 8, 1, 7, "#d9c9a8").box(7, 14, 5, 3, "#7a8494").box(2, 17, 16, 9, "#9aa3ad").box(2, 17, 16, 2, "#c8ced6").box(4, 18, 12, 2, "#2b4a78").box(6, 21, 4, 1, "#747d8a").box(12, 23, 4, 1, "#747d8a").box(4, 24, 3, 1, "#747d8a").ink()
+  };
+  const scene = look => (SCENES[look] ?? SCENES.well)();
   /** Todas as imagens de que um jogo precisa: { "hero": folha, "tiles:forest": folha, "npc:bia": ..., "item:flor": ..., "enemy:w": ... }. */
   function forGame(game) {
     const C = (globalThis.Core?.COLORS) ?? {}, out = { hero: peopleSheet(game.hero ?? "boy"), coin: coin(), heart: item("heart"), heartEmpty: item("heart", "#6c6478"), key: item("key"), arrow: arrow(), spit: spit(), swing: swing() }, foes = foesOf(game);
     for (const room of Object.values(game.rooms)) out[`tiles:${room.theme ?? "field"}`] ??= themeSheet(room.theme ?? "field");
     for (const [id, p] of Object.entries(game.people ?? {})) out[`npc:${id}`] = peopleSheet(p.look ?? "elder", C[p.color]);
     for (const [id, i] of Object.entries(game.items ?? {})) out[`item:${id}`] = item(i.look ?? "gem", C[i.color]);
+    for (const look of World.scenesOf(game)) out[`scene:${look}`] = scene(look);
     for (const id of foes) { const e = World.enemyOf(game, id); out[`enemy:${id}`] = monsterSheet(e.look, C[e.color]); }
     return out;
   }
   /** O ícone do programa: o boneco num quadrado de relva, oito vezes maior. */
   const icon = game => { const small = new Sheet(N, N).paste(tile(Object.values(game.rooms)[0].theme ?? "field", "ground0"), 0, 0).paste(person(game.hero ?? "boy", "down", 0), 0, 0), out = new Sheet(N * 8, N * 8); for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) { const i = ((y >> 3) * N + (x >> 3)) * 4; out.data.set(small.data.subarray(i, i + 4), (y * out.w + x) * 4); } return out; };
-  return { icon, N, ROW, ORDER, Sheet, PEOPLE, THEMES, forGame, peopleSheet, monsterSheet, item, themeSheet, tile, coin, light, dark };
+  return { icon, N, ROW, ORDER, Sheet, PEOPLE, THEMES, forGame, peopleSheet, monsterSheet, item, themeSheet, tile, coin, scene, light, dark };
 })();

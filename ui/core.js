@@ -3,13 +3,14 @@
 globalThis.Core = (() => {
   const THEMES = { field: ["Campo", "Field"], forest: ["Floresta", "Forest"], cave: ["Gruta", "Cave"], house: ["Casa", "House"], castle: ["Castelo", "Castle"], desert: ["Deserto", "Desert"], snow: ["Neve", "Snow"], beach: ["Praia", "Beach"] };
   const PEOPLE = { knight: ["Cavaleiro", "Knight"], mage: ["Mago", "Mage"], girl: ["Rapariga", "Girl"], boy: ["Rapaz", "Boy"], elder: ["Avô", "Grandfather"], granny: ["Avó", "Grandmother"], farmer: ["Agricultor", "Farmer"], king: ["Rei", "King"], queen: ["Rainha", "Queen"], guard: ["Guarda", "Guard"], pirate: ["Pirata", "Pirate"], robot: ["Robô", "Robot"], cat: ["Gato", "Cat"], fox: ["Raposa", "Fox"] };
+  const SCENES = { lighthouse: ["Farol", "Lighthouse"], boat: ["Barco", "Boat"], well: ["Poço", "Well"] };
   const MONSTERS = { slime: ["Gosma", "Slime"], bat: ["Morcego", "Bat"], plant: ["Planta", "Plant"], skeleton: ["Esqueleto", "Skeleton"], ghost: ["Fantasma", "Ghost"], crab: ["Caranguejo", "Crab"] };
   const ITEMS = { key: ["Chave", "Key"], potion: ["Poção", "Potion"], flower: ["Flor", "Flower"], gem: ["Joia", "Gem"], ring: ["Anel", "Ring"], book: ["Livro", "Book"], letter: ["Carta", "Letter"], food: ["Comida", "Food"], sword: ["Espada", "Sword"], bow: ["Arco", "Bow"], boots: ["Botas", "Boots"], star: ["Estrela", "Star"], heart: ["Coração", "Heart"] };
   const COLORS = { red: "#d8443c", orange: "#ec8a2e", yellow: "#f3c93f", green: "#4c9f4f", blue: "#3b74cf", purple: "#8450b8", pink: "#e87fae", brown: "#8a5a35", white: "#f2efe6", black: "#3a3642" };
   const MOVES = ["wander", "chase", "shoot"], GIVES = ["sword", "bow", "boots", "heart"], WEAPONS = ["sword", "bow", "both", "none"], LANGUAGES = ["pt", "en", "es", "fr", "de"], SOUNDS = ["music", "swing", "shoot", "hit", "beat", "hurt", "give", "talk", "chest", "unlock", "door", "push", "gate", "quest", "win", "lose"];
   const KEYS = {
     game: ["name", "description", "language", "hero", "hearts", "speed", "weapon", "intro", "rooms", "legend", "people", "items", "quests", "enemies", "end", "images", "sounds"], room: ["title", "theme", "map", "dark", "music"], person: ["name", "look", "color", "says"], item: ["name", "look", "color", "gives", "text"], quest: ["title", "text"], enemy: ["from", "name", "look", "color", "health", "speed", "damage", "move", "size", "boss", "drops", "sight", "every", "shoots"],
-    say: ["if", "text", "ask", "give", "take", "start", "done", "heal", "end", "leave", "again"], end: ["if", "not", "text"], legend: ["npc", "sign", "chest", "item", "enemy", "lock", "tile", "text", "keep", "solid"]
+    say: ["if", "text", "ask", "give", "take", "start", "done", "heal", "end", "leave", "again"], end: ["if", "not", "text"], legend: ["npc", "sign", "chest", "item", "enemy", "lock", "tile", "text", "keep", "solid", "look"]
   };
   const isMap = v => v && typeof v === "object" && !Array.isArray(v), known = v => ["coins", "heart", "key"].includes(v);
 
@@ -35,7 +36,7 @@ globalThis.Core = (() => {
     for (const [letter, l] of Object.entries(legend)) {
       if ([...letter].length !== 1) { bad(`legend.${letter}`, "tem de ser uma só letra", "must be a single character"); continue; } if (letter === "P" || letter === ".") bad(`legend.${letter}`, "essa letra já é do jogo", "that letter already belongs to the game"); if (!keys(`legend.${letter}`, l, KEYS.legend)) continue; const m = World.meaning(game, letter);
       if (!["npc", "sign", "chest", "item", "enemy", "lock", "tile"].some(k => l[k] !== undefined)) bad(`legend.${letter}`, "diz o que é: npc, sign, chest, item, enemy, lock ou tile", "say what it is: npc, sign, chest, item, enemy, lock or tile");
-      if (l.npc !== undefined) pick(`legend.${letter}.npc`, l.npc, Object.keys(people)); if (l.item !== undefined) goods(`legend.${letter}.item`, l.item); if (l.chest !== undefined) goods(`legend.${letter}.chest`, l.chest); if (l.lock !== undefined) goods(`legend.${letter}.lock`, l.lock); if (l.enemy !== undefined) pick(`legend.${letter}.enemy`, l.enemy, [...Object.keys(enemies), "w", "e", "s"]); if (l.tile !== undefined) pick(`legend.${letter}.tile`, l.tile, Object.keys(World.TILES).filter(t => !World.TILES[t].thing && t !== " ")); if (!m) continue;
+      if (l.npc !== undefined) pick(`legend.${letter}.npc`, l.npc, Object.keys(people)); if (l.item !== undefined) goods(`legend.${letter}.item`, l.item); if (l.chest !== undefined) goods(`legend.${letter}.chest`, l.chest); if (l.lock !== undefined) goods(`legend.${letter}.lock`, l.lock); if (l.enemy !== undefined) pick(`legend.${letter}.enemy`, l.enemy, [...Object.keys(enemies), "w", "e", "s"]); if (l.look !== undefined) { if (l.sign === undefined) bad(`legend.${letter}.look`, "só serve com sign", "only works with sign"); else pick(`legend.${letter}.look`, l.look, Object.keys(SCENES)); } if (l.tile !== undefined) pick(`legend.${letter}.tile`, l.tile, Object.keys(World.TILES).filter(t => !World.TILES[t].thing && t !== " ")); if (!m) continue;
     }
     if (game.end !== undefined && keys("end", game.end, KEYS.end)) when("end.if", game.end.if);
     let starts = 0;
@@ -95,7 +96,7 @@ globalThis.Core = (() => {
           else if (t.thing === "door" && seen.has(key(t))) { done.add(mark); const end = World.other(all, t.door, id, t.x, t.y), to = end && World.landing(game, end); if (to && !rooms[end.room].from.has(`${to.x},${to.y}`)) { rooms[end.room].from.add(`${to.x},${to.y}`); changed = true; } } }
       }
     }
-    const started = new Set(talks.flatMap(([, s]) => s.start ? [s.start] : [])), missed = { rooms: Object.keys(rooms).filter(id => !rooms[id].from.size), things: Object.entries(rooms).filter(([, r]) => r.from.size).flatMap(([id, r]) => r.things.filter(t => !done.has(`${id}:${t.id}`) && !short.has(`${id}:${t.id}`) && !["door", "end"].includes(t.thing) && !(t.thing === "enemy" && !fight())).map(t => ({ room: id, x: Math.round(t.x), y: Math.round(t.y), what: t.npc ?? t.item ?? t.thing }))), quests: [...started].filter(q => quests[q] !== "done") };
+    const started = new Set(talks.flatMap(([, s]) => s.start ? [s.start] : [])), missed = { rooms: Object.keys(rooms).filter(id => !rooms[id].from.size), things: Object.entries(rooms).filter(([, r]) => r.from.size).flatMap(([id, r]) => r.things.filter(t => !done.has(`${id}:${t.id}`) && !short.has(`${id}:${t.id}`) && !["door", "end"].includes(t.thing) && !(t.thing === "sign" && t.look) && !(t.thing === "enemy" && !fight())).map(t => ({ room: id, x: Math.round(t.x), y: Math.round(t.y), what: t.npc ?? t.item ?? t.thing }))), quests: [...started].filter(q => quests[q] !== "done") };
     const lost = won ? World.terms(game.end?.if).filter(({ not, verb, what, n }) => !not && verb === "has" && (got[what] ?? 0) - (taken[what] ?? 0) - (what === "key" ? 0 : spent[what] ?? 0) < n && taken[what]).map(t => t.what) : []; // o final pede uma coisa que alguém leva
     return { won, ends, missed, order, got, quests, lost, choice: short.size > 0 };
   }
@@ -108,5 +109,5 @@ globalThis.Core = (() => {
     const rooms = r => `{\n${Object.entries(r).map(([id, { map, ...rest }]) => `    ${JSON.stringify(id)}: { ${Object.entries(rest).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}, `).join("")}"map": [\n${map.map(m => `      ${JSON.stringify(m)}`).join(",\n")}\n    ] }`).join(",\n")}\n  }`;
     return long && `{\n${order.map(k => `  ${JSON.stringify(k)}: ${k === "rooms" ? rooms(game[k]) : isMap(game[k]) && !["end"].includes(k) ? `{\n${Object.entries(game[k]).map(([i, v]) => `    ${JSON.stringify(i)}: ${short(v, "    ")}`).join(",\n")}\n  }` : short(game[k], "  ")}`).join(",\n")}\n}\n`;
   }
-  return { THEMES, PEOPLE, MONSTERS, ITEMS, COLORS, MOVES, GIVES, WEAPONS, LANGUAGES, SOUNDS, KEYS, check, solve, square, text, isMap };
+  return { THEMES, SCENES, PEOPLE, MONSTERS, ITEMS, COLORS, MOVES, GIVES, WEAPONS, LANGUAGES, SOUNDS, KEYS, check, solve, square, text, isMap };
 })();

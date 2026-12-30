@@ -7,6 +7,7 @@ for (const name of ['world', 'core', 'art', 'play', 'examples', 'export']) await
 
 const root = fileURLToPath(new URL('..', import.meta.url)), write = (file, data) => { const at = path.join(root, file); mkdirSync(path.dirname(at), { recursive: true }); writeFileSync(at, data); };
 for (const f of ['world.js', 'play.js', 'play.css', 'fonts/pixelify-latin.woff2']) { mkdirSync(path.join(root, 'bases/web', path.dirname(f)), { recursive: true }); copyFileSync(path.join(root, 'ui', f), path.join(root, 'bases/web', f)); }
+mkdirSync(path.join(root, 'extras/tests@web/web-tests'), { recursive: true }); copyFileSync(path.join(root, 'ui/player.js'), path.join(root, 'extras/tests@web/web-tests/player.js'));
 copyFileSync(path.join(root, 'ui/fonts/OFL-Pixelify.txt'), path.join(root, 'bases/web/fonts/OFL.txt'));
 for (const base of Export.BASES) for (const [file, data] of Object.entries(Export.docs(base, '{{nome}}', pt => pt, base === 'web'))) write(`bases/${base}/${file}`, data);
 // Os exemplos, para quem cria sem abrir a interface

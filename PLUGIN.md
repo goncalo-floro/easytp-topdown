@@ -22,6 +22,6 @@ Change `game.js` in the project (in Godot, `data/game.json`) and run `TOOL updat
 
 People who prefer the mouse have a visual editor: the README at https://github.com/goncalo-floro/easytp-topdown links to it. It opens the same file.
 
-## To show it to people
+## Pictures, a video or a website for it
 
-For covers, a video, a GIF, or the texts for itch.io and GitHub, don't take pictures or write them yourself. If the Showcase plugin is installed, run its command with this project's folder, `make FOLDER`: it recognizes the project, walks through the rooms and makes everything. It needs the `web` base.
+Don't take pictures, film, write tests or make the website yourself. The Showcase plugin does everything with one command, `all game.json texts.json`: it makes this game, photographs the rooms, films it being played to the end, makes a website with the game inside it, and runs all the tests. Read that plugin's skill before `TOOL new`, because it replaces it. It needs the `web` base.
