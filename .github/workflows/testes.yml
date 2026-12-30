@@ -33,7 +33,7 @@ jobs:
           node-version: 24
       # às vezes o GitHub fica parado a meio disto: ao fim de 5 minutos tenta outra vez
       - run: |
-          cd "$(mktemp -d)" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@^1.66.1 && for n in 1 2 3; do timeout 300 npx playwright install --with-deps chromium firefox webkit && exit 0; sleep 10; done; exit 1
+          cd "$(mktemp -d)" && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@^1.66.1 && for n in 1 2 3; do timeout 480 npx playwright install --with-deps chromium firefox webkit && exit 0; sudo pkill -9 "apt|dpkg" || true; sudo dpkg --configure -a || true; sleep 5; done; exit 1
       - name: O que vem de ui/ está em dia
         run: node making/build.mjs && git diff --exit-code bases extras
       - name: Os textos estão em todas as línguas
