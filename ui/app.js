@@ -53,7 +53,7 @@ const blobOf = sheet => new Promise(done => toCanvas(sheet).toBlob(done, "image/
 async function create() {
   settle(); const game = clean(Game()), bad = Core.check(game, tell).find(e => !e.warn); if (bad) return notice(`${bad.text.replace(/^./, c => c.toUpperCase())}.`); const base = await askBase(); if (!base) return; const files = {}, tested = base === "web" && askBase.tests, say = game.language === "pt" ? pt => pt : (pt, en) => en;
   for (const [path, v] of Object.entries({ ...Export.build(game, base), ...Export.docs(base, game.name, say, tested), ...(tested && { "web-tests/tests.json": Export.tests(game, tell) }) })) files[path] = typeof v === "string" ? v : v.sheet ? await blobOf(v.sheet) : { file: v.media };
-  clearTimeout(saving); easytp.save(JSON.stringify({ game: Game(), room: App.room, seen: Tutorial.seen })); await easytp.create({ base, options: { kind: "blank", tests: tested }, files, name: game.name });
+  clearTimeout(saving); easytp.save(draftOf()); await easytp.create({ base, options: { kind: "blank", tests: tested }, files, name: game.name });
 }
 
 /** Leva imagens das salas, sem marcas, para a Montra, que faz as capas, o vídeo e os textos. */
@@ -64,7 +64,7 @@ async function toShowcase() {
     g.imageSmoothingEnabled = false; g.drawImage(all, at(cx, W / k, w), at(cy, H / k, h), W / k, H / k, 0, 0, W, H); files[`${i + 1}.png`] = await new Promise(done => c.toBlob(done, "image/png")); let name = game.rooms[id].title || id, n = 2; while (shots.some(s => s.name === name)) name = `${game.rooms[id].title} ${n++}`; shots.push({ name, image: `${i + 1}.png` });
   }
   const code = game.language === "pt" ? "pt" : "en", T = (pt, en) => code === "pt" ? pt : en, show = { name: game.name, languages: [code], ...(game.description && { tagline: game.description }), controls: [[T("Setas ou WASD", "Arrows or WASD"), T("andar", "walk")], [T("Espaço", "Space"), T("falar e usar", "talk and use")]], tags: [T("jogo", "game"), "web"], shots };
-  clearTimeout(saving); easytp.save(JSON.stringify({ game: Game(), room: App.room, seen: Tutorial.seen })); if (!await easytp.pass("showcase", show, files)) notice(L("Não consegui passar para lá: este browser não deixa guardar. Experimenta fora do modo privado.", "I couldn't take it there: this browser won't store it. Try outside private mode."), 9000);
+  clearTimeout(saving); easytp.save(draftOf()); if (!await easytp.pass("showcase", show, files)) notice(L("Não consegui passar para lá: este browser não deixa guardar. Experimenta fora do modo privado.", "I couldn't take it there: this browser won't store it. Try outside private mode."), 9000);
 }
 
 // ---------- começar ----------

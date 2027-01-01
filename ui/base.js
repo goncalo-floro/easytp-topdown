@@ -19,7 +19,8 @@ function touch() { clearTimeout(settling); settling = setTimeout(settle, 400); B
 function settle() { clearTimeout(settling); const now = snapshot(); if (now === App.last) return; App.past.push(App.last); App.past.splice(0, App.past.length - 100); App.future = []; App.last = now; buttons(); save(); inspect(); }
 function restore(text) { App.game = JSON.parse(text); App.last = text; if (!Room()) App.room = Object.keys(Game().rooms)[0]; if (!Game().people?.[App.person]) App.person = ""; App.spot = null; save(); refresh(); }
 const undo = () => { settle(); if (App.past.length) { App.future.push(App.last); restore(App.past.pop()); } }, redo = () => { settle(); if (App.future.length) { App.past.push(App.last); restore(App.future.pop()); } };
-const save = () => { clearTimeout(saving); saving = setTimeout(() => easytp.save(JSON.stringify({ game: Game(), room: App.room, seen: Tutorial.seen })), 800); };
+const draftOf = () => JSON.stringify({ game: Game(), room: App.room, seen: Tutorial.seen });
+const save = () => { clearTimeout(saving); saving = setTimeout(() => easytp.save(draftOf()), 800); };
 const buttons = () => { $("undo").disabled = !App.past.length && snapshot() === App.last; $("redo").disabled = !App.future.length; };
 const notice = (text, time = 6000) => { $("notice").textContent = text; clearTimeout(notice.timer); notice.timer = setTimeout(() => { $("notice").textContent = ""; }, time); };
 

@@ -259,7 +259,7 @@ globalThis.SITE = true;
     select.addEventListener("change", async () => {
       try { select.value ? localStorage.setItem("lang", select.value) : localStorage.removeItem("lang"); } catch { /* só não fica lembrada */ }
       settle();
-      if (App.past.length) await write("draft", draftOf()).catch(() => {}); // o que se mudou há menos de um segundo
+      if (App.game) await write("draft", draftOf()).catch(() => {}); // o que se mudou há menos de um segundo
       location.reload();
     });
     document.querySelector("header .actions").prepend(select);

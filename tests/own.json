@@ -130,6 +130,22 @@
     "click Abrir o texto colado",
     "see Este ficheiro não funciona aqui"
    ]
+  },
+  {
+   "name": "Mudar a língua a meio",
+   "do": [
+    "click Portas trancadas, blocos e um chefe",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "click Clica para continuar",
+    "gone Clica para continuar",
+    "js (Game().name = 'Outro castelo', touch(), true)",
+    "choose #language = English",
+    "see The game can be finished.",
+    "js Game().name === 'Outro castelo'"
+   ]
   }
  ]
 }
