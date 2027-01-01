@@ -34,7 +34,7 @@ globalThis.SITE = true;
 
   // ---------- passar o trabalho a outra ferramenta ----------
   // Os sites das ferramentas estão todos no mesmo endereço, por isso o trabalho passa de um para o outro sem sair do computador.
-  const SITES = { platformer: "easytp-platformer", topdown: "easytp-topdown", sites: "easytp-sites", scribble: "easytp-scribble", showcase: "easytp-showcase" };
+  const SITES = { platformer: "easytp-platformer", topdown: "easytp-topdown", sites: "easytp-sites", scribble: "easytp-scribble", showcase: "easytp-showcase", novel: "easytp-novel" };
   const between = (mode, use) => new Promise((resolve, reject) => {
     const open = indexedDB.open("easytp-pass", 1);
     open.onupgradeneeded = () => open.result.createObjectStore("all");
