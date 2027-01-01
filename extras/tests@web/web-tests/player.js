@@ -40,6 +40,25 @@ globalThis.Player = (() => {
   }
   /** Para os testes: true, ou um texto a dizer onde ficou preso. */
   const finishes = game => { for (const seed of [1, 2, 3]) if (play(game, { seed }).won) return true; const s = play(game).session; throw new Error(`${s.state.room}: ${JSON.stringify(s.state.items)}`); };
+  /** O jogador automático no jogo que está no ecrã, tão depressa quanto der. O relógio do ecrã fica parado até free(). */
+  function hands(running) { const s = running.session, next = mind(s.game, s), most = s.state.hearts; s.step = () => {}; return { s, move() { s.state.hearts = most; const n = next.next(); if (n.done) return false; const [x, y, act, shoot] = n.value; World.Session.prototype.step.call(s, DT, { x, y, act, shoot }); return !s.over; }, free() { delete s.step; } }; }
+  const progress = s => { const { room, coins, items, quests, gone } = s.save(); return JSON.stringify({ room, coins, items, quests, gone }); };
+  /** Joga até ter alguma coisa que valha a pena guardar, e pára o jogo nessa altura. */
+  function some(running) { const h = hands(running), s = h.s, room = s.state.room; for (let i = 0; i < 27000 && !s.over; i++) { if (!s.talk && Object.keys(s.state.gone).length && (s.state.room !== room || i > 9000 || Object.keys(s.game.rooms).length < 2)) break; h.move(); } h.free(); if (s.over) running.begin(); running.pause(); sessionStorage.setItem("player-kept", progress(running.session)); return true; }
+  /** Depois de abrir outra vez: está tudo como ficou? */
+  function kept(running) { const was = sessionStorage.getItem("player-kept"), now = progress(running.session); if (was !== now) throw new Error(`${was} / ${now}`); return true; }
+  /** Cada porta trancada: sem o que pede não abre e diz porquê, e com isso abre. */
+  function locks(running) {
+    const s = running.session, game = s.game, step = World.Session.prototype.step; let n = 0; s.step = () => {};
+    for (const [room, r] of Object.entries(game.rooms)) for (let y = 0; y < r.map.length; y++) for (let x = 0; x < r.map[y].length; x++) {
+      if (World.meaning(game, r.map[y][x])?.thing !== "lock") continue; const side = Object.entries(World.DIRS).find(([, [u, v]]) => { const c = r.map[y - v]?.[x - u]; return c !== undefined && !/[1-9]/.test(c) && World.open(game, c) && ["start", undefined].includes(World.meaning(game, c).thing); }); if (!side) continue; const [dir, [u, v]] = side, there = () => s.things.find(t => t.thing === "lock" && t.hx === x && t.hy === y), push = act => { for (let i = 0; i < 12; i++) step.call(s, DT, { x: u, y: v, act: act && i === 6, shoot: false }); };
+      s.state.gone = {}; s.state.items = {}; s.state.coins = 0; s.talk = null; s.enter(room, x - u, y - v, dir); s.things = s.things.filter(t => t.thing !== "enemy"); s.shots = []; s.state.hearts = s.state.most; const t = there(); if (!t) throw new Error(`${room} ${x},${y}: não há porta`); push(true); if (!there()) throw new Error(`${room} ${x},${y}: abriu sem nada`); if (!s.talk) throw new Error(`${room} ${x},${y}: não diz o que falta`); s.talk = null;
+      const [many, what] = World.amount(t.lock ?? "key"); if (what === "coins") s.state.coins = many; else s.state.items[what] = many; push(true); if (there()) throw new Error(`${room} ${x},${y}: não abre com ${many} ${what}`); n++;
+    }
+    delete s.step; return true;
+  }
+  /** Joga até ao ecrã do fim. */
+  async function end(running) { for (let n = 0; n < 4; n++) { const h = hands(running); for (let i = 0; i < 27000 && !h.s.over; i++) h.move(); h.free(); if (h.s.over) return new Promise(done => setTimeout(() => done(true), 700)); running.begin(); } throw new Error("Não acaba"); }
   /** Mostra o jogo a ser jogado: uns segundos em cada sala nova, saltando o caminho entre elas, e o fim. running é o que Play.open devolve. */
   async function film(running, { each = 4.5, rooms = 4, end = 2.5 } = {}) {
     const s = running.session, real = s.step.bind(s), next = mind(s.game, s), seen = new Set(), most = s.state.hearts; let quiet = 0, spare = 0, held = [0, 0, false, false];
@@ -54,5 +73,5 @@ globalThis.Player = (() => {
     } finally { s.step = real; }
     if (s.over) await wait(500 + end * 1000); return true;
   }
-  return { play, finishes, film, mind };
+  return { play, finishes, film, mind, some, kept, locks, end };
 })();
